@@ -21,6 +21,3 @@ pnpm-debug.log*
 .DS_Store
 # jetbrains setting folder
 .idea/
-# agent
-.cursor
-.agents
