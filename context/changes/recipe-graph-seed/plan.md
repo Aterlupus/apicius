@@ -327,8 +327,8 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [ ] 4.1 `npm run lint` passes on new TypeScript
-- [ ] 4.2 Typecheck/lint includes new files without errors
+- [x] 4.1 `npm run lint` passes on new TypeScript
+- [x] 4.2 Typecheck/lint includes new files without errors
 
 #### Manual
 
