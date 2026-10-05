@@ -305,23 +305,23 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [x] 2.1 `npx supabase db reset` (or `migration up` against local Supabase) applies the migration without error
-- [x] 2.2 `npm run lint` still passes (no app code required in this phase)
+- [x] 2.1 `npx supabase db reset` (or `migration up` against local Supabase) applies the migration without error — 4143e2b
+- [x] 2.2 `npm run lint` still passes (no app code required in this phase) — 4143e2b
 
 #### Manual
 
-- [ ] 2.3 In Supabase Studio (local): tables visible; attempting insert as authenticated via client fails or is denied; select as authenticated succeeds once seed exists (may wait until Phase 3 for data)
+- [x] 2.3 In Supabase Studio (local): tables visible; attempting insert as authenticated via client fails or is denied; select as authenticated succeeds once seed exists (may wait until Phase 3 for data) — 4143e2b
 
 ### Phase 3: Seed catalog
 
 #### Automated
 
-- [ ] 3.1 `npx supabase db reset` loads migration + seed without error
-- [ ] 3.2 SQL assertion or post-reset query shows recipe count ∈ {2,3} and related nodes/edges > 0
+- [x] 3.1 `npx supabase db reset` loads migration + seed without error
+- [x] 3.2 SQL assertion or post-reset query shows recipe count ∈ {2,3} and related nodes/edges > 0
 
 #### Manual
 
-- [ ] 3.3 Spot-check one recipe’s nodes/edges in Studio match the intended graph (from/to + parallel path)
+- [x] 3.3 Spot-check one recipe’s nodes/edges in Studio match the intended graph (from/to + parallel path)
 
 ### Phase 4: Types, derivation, and read service
 
