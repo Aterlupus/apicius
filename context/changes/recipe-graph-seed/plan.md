@@ -316,12 +316,12 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [x] 3.1 `npx supabase db reset` loads migration + seed without error
-- [x] 3.2 SQL assertion or post-reset query shows recipe count ∈ {2,3} and related nodes/edges > 0
+- [x] 3.1 `npx supabase db reset` loads migration + seed without error — d88d7f4
+- [x] 3.2 SQL assertion or post-reset query shows recipe count ∈ {2,3} and related nodes/edges > 0 — d88d7f4
 
 #### Manual
 
-- [x] 3.3 Spot-check one recipe’s nodes/edges in Studio match the intended graph (from/to + parallel path)
+- [x] 3.3 Spot-check one recipe’s nodes/edges in Studio match the intended graph (from/to + parallel path) — d88d7f4
 
 ### Phase 4: Types, derivation, and read service
 
