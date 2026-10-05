@@ -293,20 +293,20 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [x] 1.1 `npm install` succeeds after dependency removal
-- [x] 1.2 `npm run lint` passes
-- [x] 1.3 No remaining imports of `@prisma/client` or `prisma` under `src/` or project config (grep clean except possible lockfile history)
+- [x] 1.1 `npm install` succeeds after dependency removal — 03747dc
+- [x] 1.2 `npm run lint` passes — 03747dc
+- [x] 1.3 No remaining imports of `@prisma/client` or `prisma` under `src/` or project config (grep clean except possible lockfile history) — 03747dc
 
 #### Manual
 
-- [x] 1.4 README / `.env.example` read as Supabase-only for schema; a new contributor would not start Prisma for recipes
+- [x] 1.4 README / `.env.example` read as Supabase-only for schema; a new contributor would not start Prisma for recipes — 03747dc
 
 ### Phase 2: Schema + RLS
 
 #### Automated
 
-- [ ] 2.1 `npx supabase db reset` (or `migration up` against local Supabase) applies the migration without error
-- [ ] 2.2 `npm run lint` still passes (no app code required in this phase)
+- [x] 2.1 `npx supabase db reset` (or `migration up` against local Supabase) applies the migration without error
+- [x] 2.2 `npm run lint` still passes (no app code required in this phase)
 
 #### Manual
 

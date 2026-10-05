@@ -1,0 +1,1 @@
+-- Placeholder: recipe catalog seed lands in Phase 3 (recipe-graph-seed).
