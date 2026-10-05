@@ -41,7 +41,7 @@ A home cook hits workflow friction when a recipe is a wall of text: they reconst
 
 | ID    | Change ID              | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | ---------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
-| F-01  | recipe-graph-seed      | (foundation) minimal recipe-graph data contract + seed catalog readable by the app   | —             | FR-003, FR-004, Business Logic   | planning |
+| F-01  | recipe-graph-seed      | (foundation) minimal recipe-graph data contract + seed catalog readable by the app   | —             | FR-003, FR-004, Business Logic   | in-progress |
 | S-01  | magic-link-and-terms   | user can sign in via magic link and accept terms before accessing the product        | —             | US-01, FR-001, FR-002            | ready    |
 | S-02  | recipe-feed            | authenticated user can view a simple untargeted feed of recipes                      | F-01, S-01    | US-01, FR-003                    | proposed |
 | S-03  | recipe-graph-detail    | user can open a recipe and see a readable graph plus ingredients, tools, and skills  | S-02, F-01    | US-01, FR-004, FR-005, FR-006, FR-007 | proposed |
@@ -81,7 +81,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - How should ingredient/stage vertices and technique edges be stored so inventories (quantities, tools, skills) can be derived or attached without burying them in prose? — Owner: user. Block: no.
 - **Risk:** Sequenced first because feed and graph detail cannot be verified without catalog content; keeping the contract minimal avoids building a full data platform before any cook-facing proof.
-- **Status:** planning
+- **Status:** in-progress
 
 ## Slices
 

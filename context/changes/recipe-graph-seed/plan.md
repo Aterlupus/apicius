@@ -293,13 +293,13 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [ ] 1.1 `npm install` succeeds after dependency removal
-- [ ] 1.2 `npm run lint` passes
-- [ ] 1.3 No remaining imports of `@prisma/client` or `prisma` under `src/` or project config (grep clean except possible lockfile history)
+- [x] 1.1 `npm install` succeeds after dependency removal
+- [x] 1.2 `npm run lint` passes
+- [x] 1.3 No remaining imports of `@prisma/client` or `prisma` under `src/` or project config (grep clean except possible lockfile history)
 
 #### Manual
 
-- [ ] 1.4 README / `.env.example` read as Supabase-only for schema; a new contributor would not start Prisma for recipes
+- [x] 1.4 README / `.env.example` read as Supabase-only for schema; a new contributor would not start Prisma for recipes
 
 ### Phase 2: Schema + RLS
 

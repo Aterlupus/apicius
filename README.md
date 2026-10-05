@@ -112,7 +112,18 @@ npx supabase stop
 
 The local Studio UI is available at `http://localhost:54323`.
 
-No database tables or migrations are required — this project uses Supabase Auth's built-in `auth.users` table only.
+Recipe catalog schema and seed data live under Supabase CLI files — not an ORM:
+
+- Migrations: `supabase/migrations/`
+- Seed: `supabase/seed.sql` (loaded on `db reset` via `supabase/config.toml`)
+
+After `npx supabase start`, apply schema and seed with:
+
+```bash
+npx supabase db reset
+```
+
+That runs migrations, then seeds the local catalog. Auth still uses Supabase Auth's built-in `auth.users` table.
 
 ### Using a cloud Supabase project instead
 
