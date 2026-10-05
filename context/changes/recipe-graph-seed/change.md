@@ -1,7 +1,7 @@
 ---
 change_id: recipe-graph-seed
 title: Minimal recipe-graph data contract + seed catalog
-status: implementing
+status: impl_reviewed
 created: 2026-10-05
 updated: 2026-10-05
 archived_at: null

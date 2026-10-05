@@ -81,6 +81,11 @@ function byPosition<T extends { position: number }>(a: T, b: T): number {
   return a.position - b.position;
 }
 
+/**
+ * Recipe reads for authenticated SSR callers.
+ * Pass the cookie Supabase client from `createClient` so RLS applies;
+ * do not pass a service-role client.
+ */
 export async function listRecipes(client: SupabaseClient): Promise<RecipeSummary[]> {
   const { data, error } = await client
     .from("recipes")
@@ -93,7 +98,7 @@ export async function listRecipes(client: SupabaseClient): Promise<RecipeSummary
     throw new Error(`listRecipes failed: ${error.message}`);
   }
 
-  return data.map(mapSummary);
+  return (data ?? []).map(mapSummary);
 }
 
 async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<RecipeDetail> {
@@ -121,8 +126,8 @@ async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<Re
     throw new Error(`load recipe edges failed: ${edgesResult.error.message}`);
   }
 
-  const nodes = nodesResult.data.map(mapNode).toSorted(byPosition);
-  const edges = edgesResult.data.map(mapEdge).toSorted(byPosition);
+  const nodes = (nodesResult.data ?? []).map(mapNode).toSorted(byPosition);
+  const edges = (edgesResult.data ?? []).map(mapEdge).toSorted(byPosition);
   const inventories = deriveInventories(nodes, edges);
 
   return {
@@ -133,6 +138,7 @@ async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<Re
   };
 }
 
+/** @see listRecipes for client trust boundary */
 export async function getRecipeBySlug(client: SupabaseClient, slug: string): Promise<RecipeDetail | null> {
   const { data, error } = await client
     .from("recipes")
@@ -151,6 +157,7 @@ export async function getRecipeBySlug(client: SupabaseClient, slug: string): Pro
   return loadDetail(client, data);
 }
 
+/** @see listRecipes for client trust boundary */
 export async function getRecipeById(client: SupabaseClient, id: number): Promise<RecipeDetail | null> {
   const { data, error } = await client
     .from("recipes")

@@ -332,7 +332,7 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Manual
 
-- [ ] 4.3 From a temporary server-side call or REPL against local Supabase with an authenticated session: `listRecipes` returns 2–3 summaries without nodes; `getRecipeBySlug` returns graph + non-empty ingredients for a seeded slug; tools/skills may be empty arrays
+- [x] 4.3 From a temporary server-side call or REPL against local Supabase with an authenticated session: `listRecipes` returns 2–3 summaries without nodes; `getRecipeBySlug` returns graph + non-empty ingredients for a seeded slug; tools/skills may be empty arrays
 
 ### Phase 5: Verification (derivation tests + reset smoke)
 
