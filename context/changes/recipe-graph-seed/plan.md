@@ -327,21 +327,21 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [x] 4.1 `npm run lint` passes on new TypeScript
-- [x] 4.2 Typecheck/lint includes new files without errors
+- [x] 4.1 `npm run lint` passes on new TypeScript — e2f45d6
+- [x] 4.2 Typecheck/lint includes new files without errors — e2f45d6
 
 #### Manual
 
-- [x] 4.3 From a temporary server-side call or REPL against local Supabase with an authenticated session: `listRecipes` returns 2–3 summaries without nodes; `getRecipeBySlug` returns graph + non-empty ingredients for a seeded slug; tools/skills may be empty arrays
+- [x] 4.3 From a temporary server-side call or REPL against local Supabase with an authenticated session: `listRecipes` returns 2–3 summaries without nodes; `getRecipeBySlug` returns graph + non-empty ingredients for a seeded slug; tools/skills may be empty arrays — e2f45d6
 
 ### Phase 5: Verification (derivation tests + reset smoke)
 
 #### Automated
 
-- [ ] 5.1 Unit test command for derivation exits 0 (script name as added in this phase)
-- [ ] 5.2 `npm run lint` passes
+- [x] 5.1 Unit test command for derivation exits 0 (script name as added in this phase)
+- [x] 5.2 `npm run lint` passes
 
 #### Manual
 
-- [ ] 5.3 After `db reset`, seeded slugs resolve via `getRecipeBySlug` with expected node/edge counts for at least one parallel-path recipe
-- [ ] 5.4 Unauthenticated/anon select on recipe tables does not return catalog rows (RLS smoke)
+- [x] 5.3 After `db reset`, seeded slugs resolve via `getRecipeBySlug` with expected node/edge counts for at least one parallel-path recipe
+- [x] 5.4 Unauthenticated/anon select on recipe tables does not return catalog rows (RLS smoke)

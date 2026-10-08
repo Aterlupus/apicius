@@ -98,7 +98,7 @@ export async function listRecipes(client: SupabaseClient): Promise<RecipeSummary
     throw new Error(`listRecipes failed: ${error.message}`);
   }
 
-  return (data ?? []).map(mapSummary);
+  return data.map(mapSummary);
 }
 
 async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<RecipeDetail> {
@@ -126,8 +126,8 @@ async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<Re
     throw new Error(`load recipe edges failed: ${edgesResult.error.message}`);
   }
 
-  const nodes = (nodesResult.data ?? []).map(mapNode).toSorted(byPosition);
-  const edges = (edgesResult.data ?? []).map(mapEdge).toSorted(byPosition);
+  const nodes = nodesResult.data.map(mapNode).toSorted(byPosition);
+  const edges = edgesResult.data.map(mapEdge).toSorted(byPosition);
   const inventories = deriveInventories(nodes, edges);
 
   return {
