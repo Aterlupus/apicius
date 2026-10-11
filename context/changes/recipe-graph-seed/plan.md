@@ -49,6 +49,7 @@ Supabase Postgres is the system of record. The graph is authoritative: nodes (`i
 - **RLS vs Data API grants:** Enabling RLS is not enough; ensure `authenticated` (and only as needed) has `GRANT SELECT` on the new tables so PostgREST can expose them. Prefer `TO authenticated` policies with `USING (true)` for this flat catalog — not `auth.uid() = user_id` (there is no owner column).
 - **Ordering:** Topology is `from_node_id` / `to_node_id`. Service responses must sort nodes and edges by ascending `position` (then id) so seed/tests/S-03 see stable arrays.
 - **Prisma removal ordering:** Delete Prisma usage from `package.json` and remove schema/config before or in the same phase as documenting Supabase-only migrations, so agents do not regenerate a Prisma client mid-change.
+- **Surrogate keys (impl-review F1, accepted):** Tables use `bigint generated always as identity` as the primary key for FKs/joins, plus a separate unique `uuid` column as a stable public identifier. DTOs expose numeric `id`. This intentionally differs from the original Phase 2 wording (`id uuid PK`); do not “fix” S-02/S-03 by switching to uuid PKs without an explicit migration decision.
 
 ---
 
@@ -338,10 +339,10 @@ With 2–3 small graphs, full-graph fetches are cheap; list still returns summar
 
 #### Automated
 
-- [x] 5.1 Unit test command for derivation exits 0 (script name as added in this phase)
-- [x] 5.2 `npm run lint` passes
+- [x] 5.1 Unit test command for derivation exits 0 (script name as added in this phase) — 5216910
+- [x] 5.2 `npm run lint` passes — 5216910
 
 #### Manual
 
-- [x] 5.3 After `db reset`, seeded slugs resolve via `getRecipeBySlug` with expected node/edge counts for at least one parallel-path recipe
-- [x] 5.4 Unauthenticated/anon select on recipe tables does not return catalog rows (RLS smoke)
+- [x] 5.3 After `db reset`, seeded slugs resolve via `getRecipeBySlug` with expected node/edge counts for at least one parallel-path recipe — 5216910
+- [x] 5.4 Unauthenticated/anon select on recipe tables does not return catalog rows (RLS smoke) — 5216910

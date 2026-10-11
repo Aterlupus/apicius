@@ -3,7 +3,7 @@ project: Apicius
 version: 1
 status: draft
 created: 2026-10-05
-updated: 2026-10-05
+updated: 2026-10-08
 prd_version: 1
 main_goal: market-feedback
 top_blocker: time
@@ -62,7 +62,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 - **Frontend:** present — Astro SSR + React islands + Tailwind 4 + shadcn (`astro.config.mjs`, `package.json`; UI surface still thin)
 - **Backend / API:** present — Astro server output + Cloudflare adapter; middleware + auth API routes (`src/middleware.ts`, `src/pages/api/auth/*`)
-- **Data:** partial — Supabase client + empty Prisma schema; no migrations and no recipe/graph domain tables
+- **Data:** present — Supabase client + migrations/seed for recipe graph (`recipes`, `recipe_nodes`, `recipe_edges`); typed read service in `src/lib/services/`
 - **Auth:** present — Supabase SSR cookie sessions + route protection; currently email+password, not magic link
 - **Deploy / infra:** partial — `wrangler.jsonc` + CI lint/build (`.github/workflows/ci.yml`); no repo-local Docker/IaC
 - **Observability:** partial — Cloudflare Workers observability in `wrangler.jsonc`; no app-level logging / error tracking / metrics

@@ -50,7 +50,10 @@ function mapSummary(row: RecipeRow): RecipeSummary {
 }
 
 function mapNodeType(type: string): RecipeNodeType {
-  return type === "stage" ? "stage" : "ingredient";
+  if (type === "ingredient" || type === "stage") {
+    return type;
+  }
+  throw new Error(`Unknown recipe node type: ${type}`);
 }
 
 function mapNode(row: NodeRow): RecipeNode {
@@ -77,8 +80,8 @@ function mapEdge(row: EdgeRow): RecipeEdge {
   };
 }
 
-function byPosition<T extends { position: number }>(a: T, b: T): number {
-  return a.position - b.position;
+function byPosition<T extends { id: number; position: number }>(a: T, b: T): number {
+  return a.position - b.position || a.id - b.id;
 }
 
 /**
@@ -97,8 +100,13 @@ export async function listRecipes(client: SupabaseClient): Promise<RecipeSummary
   if (error) {
     throw new Error(`listRecipes failed: ${error.message}`);
   }
+  // overrideTypes narrows away null, but PostgREST can still return null data at runtime
+  const rows = data as RecipeRow[] | null;
+  if (rows == null) {
+    throw new Error("listRecipes failed: unexpected null data");
+  }
 
-  return data.map(mapSummary);
+  return rows.map(mapSummary);
 }
 
 async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<RecipeDetail> {
@@ -125,9 +133,18 @@ async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<Re
   if (edgesResult.error) {
     throw new Error(`load recipe edges failed: ${edgesResult.error.message}`);
   }
+  // overrideTypes narrows away null, but PostgREST can still return null data at runtime
+  const nodeRows = nodesResult.data as NodeRow[] | null;
+  const edgeRows = edgesResult.data as EdgeRow[] | null;
+  if (nodeRows == null) {
+    throw new Error("load recipe nodes failed: unexpected null data");
+  }
+  if (edgeRows == null) {
+    throw new Error("load recipe edges failed: unexpected null data");
+  }
 
-  const nodes = nodesResult.data.map(mapNode).toSorted(byPosition);
-  const edges = edgesResult.data.map(mapEdge).toSorted(byPosition);
+  const nodes = nodeRows.map(mapNode).toSorted(byPosition);
+  const edges = edgeRows.map(mapEdge).toSorted(byPosition);
   const inventories = deriveInventories(nodes, edges);
 
   return {
