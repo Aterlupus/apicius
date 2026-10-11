@@ -3,7 +3,7 @@ project: Apicius
 version: 1
 status: draft
 created: 2026-10-05
-updated: 2026-10-08
+updated: 2026-10-11
 prd_version: 1
 main_goal: market-feedback
 top_blocker: time
@@ -41,7 +41,7 @@ A home cook hits workflow friction when a recipe is a wall of text: they reconst
 
 | ID    | Change ID              | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | ---------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
-| F-01  | recipe-graph-seed      | (foundation) minimal recipe-graph data contract + seed catalog readable by the app   | —             | FR-003, FR-004, Business Logic   | in-progress |
+| F-01  | recipe-graph-seed      | (foundation) minimal recipe-graph data contract + seed catalog readable by the app   | —             | FR-003, FR-004, Business Logic   | done |
 | S-01  | magic-link-and-terms   | user can sign in via magic link and accept terms before accessing the product        | —             | US-01, FR-001, FR-002            | ready    |
 | S-02  | recipe-feed            | authenticated user can view a simple untargeted feed of recipes                      | F-01, S-01    | US-01, FR-003                    | proposed |
 | S-03  | recipe-graph-detail    | user can open a recipe and see a readable graph plus ingredients, tools, and skills  | S-02, F-01    | US-01, FR-004, FR-005, FR-006, FR-007 | proposed |
@@ -81,7 +81,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - How should ingredient/stage vertices and technique edges be stored so inventories (quantities, tools, skills) can be derived or attached without burying them in prose? — Owner: user. Block: no.
 - **Risk:** Sequenced first because feed and graph detail cannot be verified without catalog content; keeping the contract minimal avoids building a full data platform before any cook-facing proof.
-- **Status:** in-progress
+- **Status:** done
 
 ## Slices
 
@@ -151,4 +151,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ## Done
 
-(Empty on first generation. `/10x-archive` appends entries here.)
+- **F-01: (foundation) a minimal recipe-as-graph data contract and seed catalog exist so the feed and recipe detail can read real content end-to-end.** — Archived 2026-10-11 → `context/archive/2026-10-05-recipe-graph-seed/`. Lesson: —.
