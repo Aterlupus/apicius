@@ -50,6 +50,19 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 - Cloudflare local dev: secrets go in `.dev.vars` (gitignored)
 - Deploy: `npx wrangler deploy` (requires Cloudflare account + `wrangler` auth)
 
+### Python (Docker only)
+
+**Never run host `python` / `python3` / `pip`.** Use the Compose service in `docker-compose.yml` so agents share one containerized runtime (`python:3.12-slim`, workdir `/workspace` = repo root).
+
+```bash
+docker compose run --rm python python3 script.py
+docker compose run --rm python python3 -c 'print(1)'
+docker compose up -d python && docker compose exec python python3 script.py
+docker compose run --rm python bash
+```
+
+Cursor rule: `.cursor/rules/python-docker.mdc` (`alwaysApply`).
+
 ## CI
 
 GitHub Actions workflow (`.github/workflows/ci.yml`) runs lint + build on every push and PR to master. Requires `SUPABASE_URL` and `SUPABASE_KEY` repository secrets for the build step.

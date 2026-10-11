@@ -1,0 +1,34 @@
+---
+description: Run Python only via docker compose; never use host python3/python
+alwaysApply: true
+---
+
+# Python runtime (Docker only)
+
+This repo provides a Compose service for Python. **Agents must use it for every Python invocation** (one-liners, scripts, REPL helpers, inline `-c`). **Do not run host `python`, `python3`, or `pip`** — keep the host free of project Python tooling.
+
+Definition: `docker-compose.yml` (service `python`, image `python:3.12-slim`, workdir `/workspace` = repo root).
+
+## How to run
+
+One-shot (preferred for agents):
+
+```bash
+docker compose run --rm python python3 script.py
+docker compose run --rm python python3 -c 'print(1)'
+```
+
+Long-lived session:
+
+```bash
+docker compose up -d python
+docker compose exec python python3 script.py
+```
+
+Interactive shell:
+
+```bash
+docker compose run --rm python bash
+```
+
+Requires Docker. The container runs as `${UID:-1000}:${GID:-1000}` so files written under the mount stay host-owned.

@@ -1,0 +1,28 @@
+# Agent-facing Python runtime — use instead of host python3.
+#
+# One-shot:
+#   docker compose run --rm python python3 script.py
+#   docker compose run --rm python python3 -c 'print(1)'
+#
+# Long-lived (then exec):
+#   docker compose up -d python
+#   docker compose exec python python3 script.py
+#
+# Shell:
+#   docker compose run --rm python bash
+
+services:
+  python:
+    image: python:3.12-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    # Keep the container idle so `exec` works after `up -d`.
+    command: ["sleep", "infinity"]
+    stdin_open: true
+    tty: true
+    # Match the host user so mounted files stay writable/owned correctly.
+    user: "${UID:-1000}:${GID:-1000}"
