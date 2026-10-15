@@ -1,20 +1,65 @@
 import type { APIRoute } from "astro";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase";
+import { TERMS_VERSION } from "@/lib/terms";
+
+export const prerender = false;
+
+const PENDING_TERMS_COOKIE = "pending_terms_version";
+const PENDING_TERMS_MAX_AGE_SEC = 60 * 60; // 1 hour — short-lived bridge to callback
+
+const signInSchema = z.object({
+  email: z.email().trim(),
+  // HTML checkbox posts "on" when checked; accept a few common truthy form values.
+  terms: z.enum(["on", "true", "1"]),
+});
+
+function formString(form: FormData, key: string): string {
+  const value = form.get(key);
+  return typeof value === "string" ? value : "";
+}
 
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
-  const email = form.get("email") as string;
-  const password = form.get("password") as string;
+  const parsed = signInSchema.safeParse({
+    email: formString(form, "email"),
+    terms: formString(form, "terms"),
+  });
 
+  if (!parsed.success) {
+    const emailRejected = parsed.error.issues.some((issue) => issue.path[0] === "email");
+    const message = emailRejected
+      ? (parsed.error.issues.find((issue) => issue.path[0] === "email")?.message ?? "Invalid email")
+      : "You must accept the terms of service";
+    return context.redirect(`/auth/signin?error=${encodeURIComponent(message)}`);
+  }
+
+  const { email } = parsed.data;
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
     return context.redirect(`/auth/signin?error=${encodeURIComponent("Supabase is not configured")}`);
   }
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  const emailRedirectTo = new URL("/auth/callback", context.url.origin).href;
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo,
+      shouldCreateUser: true,
+    },
+  });
 
   if (error) {
     return context.redirect(`/auth/signin?error=${encodeURIComponent(error.message)}`);
   }
 
-  return context.redirect("/");
+  context.cookies.set(PENDING_TERMS_COOKIE, TERMS_VERSION, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: PENDING_TERMS_MAX_AGE_SEC,
+    secure: context.url.protocol === "https:",
+  });
+
+  return context.redirect("/auth/check-email");
 };

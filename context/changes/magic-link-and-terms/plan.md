@@ -339,23 +339,23 @@ Auth remains one `getUser()` per request plus one lightweight `profiles` read on
 
 #### Automated
 
-- [x] 1.1 `npx supabase db reset` (or project-equivalent migrate) applies the new migration without error
-- [x] 1.2 `npm run lint` passes for new `src/lib/terms.ts`
+- [x] 1.1 `npx supabase db reset` (or project-equivalent migrate) applies the new migration without error — e3a5b3a
+- [x] 1.2 `npm run lint` passes for new `src/lib/terms.ts` — e3a5b3a
 
 #### Manual
 
-- [x] 1.3 In local Studio/SQL, `profiles` exists with RLS enabled; anon cannot select rows
+- [x] 1.3 In local Studio/SQL, `profiles` exists with RLS enabled; anon cannot select rows — e3a5b3a
 
 ### Phase 2: Magic-link API and callback
 
 #### Automated
 
-- [ ] 2.1 `npm run lint` and `npx astro check` pass
-- [ ] 2.2 Requesting magic link without terms acceptance does not set a session and does not create acceptance (covered fully in Phase 5 smoke; here at least typecheck/lint clean)
+- [x] 2.1 `npm run lint` and `npx astro check` pass
+- [x] 2.2 Requesting magic link without terms acceptance does not set a session and does not create acceptance (covered fully in Phase 5 smoke; here at least typecheck/lint clean)
 
 #### Manual
 
-- [ ] 2.3 With local Supabase + Inbucket: submit email + checkbox → email arrives → link hits callback → row appears in `profiles` with `terms_version = '1'`
+- [x] 2.3 With local Supabase + Inbucket: submit email + checkbox → email arrives → link hits callback → row appears in `profiles` with `terms_version = '1'`
 
 ### Phase 3: Auth UI and terms page
 
