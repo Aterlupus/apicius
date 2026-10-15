@@ -382,9 +382,9 @@ Auth remains one `getUser()` per request plus one lightweight `profiles` read on
 
 #### Automated
 
-- [x] 5.1 `BASE_URL=http://localhost:4321 npm run smoke` passes against local Supabase + preview (or CI-equivalent)
-- [x] 5.2 CI `smoke` job configuration includes secret key extraction (verified by dry-read of workflow + local run)
+- [x] 5.1 `BASE_URL=http://localhost:4321 npm run smoke` passes against local Supabase + preview (or CI-equivalent) — ec57c4a
+- [x] 5.2 CI `smoke` job configuration includes secret key extraction (verified by dry-read of workflow + local run) — ec57c4a
 
 #### Manual
 
-- [x] 5.3 Fresh browser: request link → Inbucket → click → lands signed-in with `profiles` row; dashboard accessible; sign-out works
+- [x] 5.3 Fresh browser: request link → Inbucket → click → lands signed-in with `profiles` row; dashboard accessible; sign-out works — ec57c4a
