@@ -361,18 +361,18 @@ Auth remains one `getUser()` per request plus one lightweight `profiles` read on
 
 #### Automated
 
-- [x] 3.1 `npm run lint` and `npx astro check` pass
-- [x] 3.2 No remaining imports of deleted password-only components
+- [x] 3.1 `npm run lint` and `npx astro check` pass — a4565f6
+- [x] 3.2 No remaining imports of deleted password-only components — a4565f6
 
 #### Manual
 
-- [x] 3.3 Desktop + mobile: sign-in shows email + checkbox + terms link; unchecked submit blocked; `/terms` readable; Topbar has no Sign up
+- [x] 3.3 Desktop + mobile: sign-in shows email + checkbox + terms link; unchecked submit blocked; `/terms` readable; Topbar has no Sign up — a4565f6
 
 ### Phase 4: Middleware terms gate
 
 #### Automated
 
-- [ ] 4.1 `npm run lint` and `npx astro check` pass
+- [x] 4.1 `npm run lint` and `npx astro check` pass
 
 #### Manual
 
