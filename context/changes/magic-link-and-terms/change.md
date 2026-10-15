@@ -3,7 +3,7 @@ change_id: magic-link-and-terms
 title: Magic link and terms
 status: implementing
 created: 2026-10-11
-updated: 2026-10-12
+updated: 2026-10-15
 archived_at: null
 ---
 

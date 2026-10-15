@@ -350,12 +350,12 @@ Auth remains one `getUser()` per request plus one lightweight `profiles` read on
 
 #### Automated
 
-- [x] 2.1 `npm run lint` and `npx astro check` pass
-- [x] 2.2 Requesting magic link without terms acceptance does not set a session and does not create acceptance (covered fully in Phase 5 smoke; here at least typecheck/lint clean)
+- [x] 2.1 `npm run lint` and `npx astro check` pass — 2f59712
+- [x] 2.2 Requesting magic link without terms acceptance does not set a session and does not create acceptance (covered fully in Phase 5 smoke; here at least typecheck/lint clean) — 2f59712
 
 #### Manual
 
-- [x] 2.3 With local Supabase + Inbucket: submit email + checkbox → email arrives → link hits callback → row appears in `profiles` with `terms_version = '1'`
+- [x] 2.3 With local Supabase + Inbucket: submit email + checkbox → email arrives → link hits callback → row appears in `profiles` with `terms_version = '1'` — 2f59712
 
 ### Phase 3: Auth UI and terms page
 
