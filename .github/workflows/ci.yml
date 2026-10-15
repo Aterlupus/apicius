@@ -38,8 +38,11 @@ jobs:
       - run: npm ci
       - name: Start local Supabase
         run: |
-          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
-          supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
+          # Keep mailpit so signInWithOtp can accept the magic-link request (pending-terms cookie).
+          # Smoke still uses Admin generateLink — it does not read the mailbox.
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+          # ANON for app preview; SERVICE_ROLE/SECRET for smoke generateLink only (not .dev.vars).
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|SECRET_KEY)=' > supabase.env
       - name: Configure secrets for build and preview
         run: |
           source supabase.env
@@ -48,6 +51,9 @@ jobs:
       - run: npm run build
       - name: Run smoke test against production preview
         run: |
+          source supabase.env
+          export SUPABASE_URL="${SUPABASE_URL:-$API_URL}"
+          export SUPABASE_SECRET_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
           npm run preview -- --port 4321 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
           BASE_URL=http://localhost:4321 npm run smoke

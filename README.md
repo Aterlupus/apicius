@@ -55,7 +55,7 @@ npm run dev
 - `npm run lint` - Run ESLint with type-checked rules
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
-- `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run smoke` - Smoke test the magic-link + terms auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`; needs `SUPABASE_SECRET_KEY`)
 
 ## Project Structure
 
@@ -101,8 +101,10 @@ npx supabase start
 
 ```
 SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_KEY=<anon key from CLI output>
+SUPABASE_KEY=<anon/publishable key from CLI output>
 ```
+
+For `npm run smoke` only, also set `SUPABASE_SECRET_KEY` to the service-role / secret key from `npx supabase status -o env` (`SERVICE_ROLE_KEY` or `SECRET_KEY`). Never put that secret in `.dev.vars` or Cloudflare Workers secrets for the app runtime.
 
 5. To stop the stack when done:
 
@@ -129,36 +131,41 @@ That runs migrations, then seeds the local catalog. Auth still uses Supabase Aut
 
 If you prefer to use a hosted Supabase project, add these variables to your `.env` and `.dev.vars` files:
 
-| Variable       | Description                                                |
-| -------------- | ---------------------------------------------------------- |
-| `SUPABASE_URL` | Project URL from Supabase dashboard → Settings → API       |
-| `SUPABASE_KEY` | `anon` public key from Supabase dashboard → Settings → API |
+| Variable              | Description                                                                 |
+| --------------------- | --------------------------------------------------------------------------- |
+| `SUPABASE_URL`        | Project URL from Supabase dashboard → Settings → API                        |
+| `SUPABASE_KEY`        | `anon` / publishable key (app runtime only)                                 |
+| `SUPABASE_SECRET_KEY` | Service-role / secret key — **smoke script only**, never ship to Workers    |
 
 ```
 SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_KEY=<anon-key>
+SUPABASE_KEY=<anon-or-publishable-key>
 ```
 
-### Email confirmation in local development
+In the hosted Auth dashboard, add your production and preview origins to the redirect allow-list (Site URL + Additional Redirect URLs), including `/auth/confirm` and `/auth/callback` on those origins. Local `supabase/config.toml` already allows `http://127.0.0.1:4321` and `http://localhost:4321` (and those paths).
 
-By default Supabase requires email confirmation before a user can sign in. To skip this during local development:
+### Magic-link auth (local email)
 
-1. Open the Supabase dashboard for your project
-2. Go to **Authentication → Email → Confirm email**
-3. Toggle it **off**
+Sign-in is email magic link + terms acceptance (no password). Local emails are captured by the Supabase email testing UI (Inbucket / Mailpit — see the URL printed by `npx supabase status`, often `http://127.0.0.1:54324`).
 
-Users can then sign in immediately after sign-up without clicking a confirmation link.
+Manual flow:
+
+1. Open `/auth/signin`, enter email, accept terms, submit
+2. Open Inbucket/Mailpit, open the magic-link message, follow the link to `/auth/confirm`
+3. Click **Continue** → session cookie + `profiles` terms row → home / dashboard
 
 ### Auth routes
 
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
+| Route             | Description                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `/auth/signin`    | Email + terms checkbox; requests a magic link                                            |
+| `/auth/check-email` | Post-request "check your inbox" page                                                   |
+| `/auth/confirm`   | Confirm Continue page (`token_hash`); POSTs to callback                                  |
+| `/auth/callback`  | Completes OTP (`token_hash`) or PKCE `code`; upserts terms on `profiles` when pending    |
+| `/terms`          | Terms of service placeholder                                                             |
+| `/dashboard`      | Example protected page (requires session + accepted terms; else `/auth/signin`)          |
 
-Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
+Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication and current terms acceptance.
 
 ## Deployment
 
@@ -180,14 +187,20 @@ Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the whole auth flow (sign-up, sign-in, protected page, sign-out) over HTTP. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` walks the magic-link + terms auth flow over HTTP without a human mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` with `token_hash` → dashboard → sign-out. It imports `@supabase/supabase-js` only for the Admin call.
+
+Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
+# From `npx supabase status -o env`:
+export SUPABASE_URL=...          # or API_URL
+export SUPABASE_SECRET_KEY=...   # or SERVICE_ROLE_KEY / SECRET_KEY
+
 npm run dev            # or: npm run build && npm run preview
 BASE_URL=http://localhost:4321 npm run smoke
 ```
 
-It needs a reachable Supabase instance (local or cloud) with email confirmation disabled.
+The script exits with a clear error if the secret key env is missing. Keep `SUPABASE_SECRET_KEY` out of `.dev.vars` and the Workers `env.schema`.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
@@ -196,7 +209,7 @@ It needs a reachable Supabase instance (local or cloud) with email confirmation 
 GitHub Actions runs two jobs on every push and PR to `master`:
 
 - **ci** — lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. Preview uses the anon/publishable key; smoke receives the local service-role/secret key from `supabase status -o env` for `generateLink` only.
 
 ## License
 

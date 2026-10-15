@@ -372,19 +372,19 @@ Auth remains one `getUser()` per request plus one lightweight `profiles` read on
 
 #### Automated
 
-- [x] 4.1 `npm run lint` and `npx astro check` pass
+- [x] 4.1 `npm run lint` and `npx astro check` pass — d1bdbd7
 
 #### Manual
 
-- [ ] 4.2 Session without `profiles` acceptance cannot open `/dashboard` (force-delete row or skip cookie in a controlled test); after proper magic-link+terms flow, `/dashboard` works
+- [x] 4.2 Session without `profiles` acceptance cannot open `/dashboard` (force-delete row or skip cookie in a controlled test); after proper magic-link+terms flow, `/dashboard` works — d1bdbd7
 
 ### Phase 5: Smoke, CI, and Auth redirect config
 
 #### Automated
 
-- [ ] 5.1 `BASE_URL=http://localhost:4321 npm run smoke` passes against local Supabase + preview (or CI-equivalent)
-- [ ] 5.2 CI `smoke` job configuration includes secret key extraction (verified by dry-read of workflow + local run)
+- [x] 5.1 `BASE_URL=http://localhost:4321 npm run smoke` passes against local Supabase + preview (or CI-equivalent)
+- [x] 5.2 CI `smoke` job configuration includes secret key extraction (verified by dry-read of workflow + local run)
 
 #### Manual
 
-- [ ] 5.3 Fresh browser: request link → Inbucket → click → lands signed-in with `profiles` row; dashboard accessible; sign-out works
+- [x] 5.3 Fresh browser: request link → Inbucket → click → lands signed-in with `profiles` row; dashboard accessible; sign-out works

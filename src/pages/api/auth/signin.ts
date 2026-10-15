@@ -19,10 +19,17 @@ function formString(form: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
+function signInErrorRedirect(email: string, message: string) {
+  const params = new URLSearchParams({ error: message });
+  if (email) params.set("email", email);
+  return `/auth/signin?${params.toString()}`;
+}
+
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
+  const rawEmail = formString(form, "email");
   const parsed = signInSchema.safeParse({
-    email: formString(form, "email"),
+    email: rawEmail,
     terms: formString(form, "terms"),
   });
 
@@ -31,13 +38,13 @@ export const POST: APIRoute = async (context) => {
     const message = emailRejected
       ? (parsed.error.issues.find((issue) => issue.path[0] === "email")?.message ?? "Invalid email")
       : "You must accept the terms of service";
-    return context.redirect(`/auth/signin?error=${encodeURIComponent(message)}`);
+    return context.redirect(signInErrorRedirect(rawEmail, message));
   }
 
   const { email } = parsed.data;
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`/auth/signin?error=${encodeURIComponent("Supabase is not configured")}`);
+    return context.redirect(signInErrorRedirect(email, "Supabase is not configured"));
   }
 
   // Confirm page (not /auth/v1/verify): token is consumed only after the user clicks Continue.
@@ -51,7 +58,7 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (error) {
-    return context.redirect(`/auth/signin?error=${encodeURIComponent(error.message)}`);
+    return context.redirect(signInErrorRedirect(email, error.message));
   }
 
   context.cookies.set(PENDING_TERMS_COOKIE, TERMS_VERSION, {
