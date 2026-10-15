@@ -157,8 +157,10 @@ site_url = "http://127.0.0.1:4321"
 additional_redirect_urls = [
   "http://127.0.0.1:4321",
   "http://127.0.0.1:4321/auth/callback",
+  "http://127.0.0.1:4321/auth/confirm",
   "http://localhost:4321",
   "http://localhost:4321/auth/callback",
+  "http://localhost:4321/auth/confirm",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -231,6 +233,13 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Magic link: land on app confirm page with token_hash (do not use /auth/v1/verify in the
+# email). Verify runs only after the user POSTs "Continue", so Inbucket/prefetch cannot
+# consume the one-time token on first GET.
+[auth.email.template.magic_link]
+subject = "Your sign-in link"
+content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

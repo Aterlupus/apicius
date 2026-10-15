@@ -40,7 +40,8 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`/auth/signin?error=${encodeURIComponent("Supabase is not configured")}`);
   }
 
-  const emailRedirectTo = new URL("/auth/callback", context.url.origin).href;
+  // Confirm page (not /auth/v1/verify): token is consumed only after the user clicks Continue.
+  const emailRedirectTo = new URL("/auth/confirm", context.url.origin).href;
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { Mail, Lock, LogIn } from "lucide-react";
+import { CircleAlert, Mail, Send } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
-import { PasswordToggle } from "@/components/auth/PasswordToggle";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { ServerError } from "@/components/auth/ServerError";
 
@@ -11,9 +10,8 @@ interface Props {
 
 export default function SignInForm({ serverError }: Props) {
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; terms?: string }>({});
 
   function validate() {
     const next: typeof errors = {};
@@ -22,8 +20,8 @@ export default function SignInForm({ serverError }: Props) {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       next.email = "Enter a valid email address";
     }
-    if (!password) {
-      next.password = "Password is required";
+    if (!termsAccepted) {
+      next.terms = "You must accept the terms of service";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -55,32 +53,38 @@ export default function SignInForm({ serverError }: Props) {
         icon={<Mail className="size-4" />}
       />
 
-      <FormField
-        id="password"
-        label="Password"
-        type={showPassword ? "text" : "password"}
-        value={password}
-        onChange={(v) => {
-          setPassword(v);
-          clearError("password");
-        }}
-        placeholder="Your password"
-        error={errors.password}
-        icon={<Lock className="size-4" />}
-        endContent={
-          <PasswordToggle
-            visible={showPassword}
-            onToggle={() => {
-              setShowPassword(!showPassword);
+      <div>
+        <label className="flex items-start gap-3 text-sm text-blue-100/80">
+          <input
+            id="terms"
+            name="terms"
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => {
+              setTermsAccepted(e.target.checked);
+              clearError("terms");
             }}
+            className="mt-0.5 size-4 shrink-0 rounded border-white/20 bg-white/10 text-purple-500 focus:ring-2 focus:ring-purple-400 focus:ring-offset-0"
           />
-        }
-      />
+          <span>
+            I agree to the{" "}
+            <a href="/terms" className="text-purple-300 hover:underline" target="_blank" rel="noopener noreferrer">
+              Terms of Service
+            </a>
+          </span>
+        </label>
+        {errors.terms ? (
+          <p className="mt-1 flex items-center gap-1 text-xs text-red-300">
+            <CircleAlert className="size-3" />
+            {errors.terms}
+          </p>
+        ) : null}
+      </div>
 
       <ServerError message={serverError} />
 
-      <SubmitButton pendingText="Signing in..." icon={<LogIn className="size-4" />}>
-        Sign in
+      <SubmitButton pendingText="Sending magic link..." icon={<Send className="size-4" />}>
+        Send magic link
       </SubmitButton>
     </form>
   );
