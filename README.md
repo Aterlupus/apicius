@@ -152,7 +152,7 @@ Manual flow:
 
 1. Open `/auth/signin`, enter email, accept terms, submit
 2. Open Inbucket/Mailpit, open the magic-link message, follow the link to `/auth/confirm`
-3. Click **Continue** → session cookie + `profiles` terms row → home / dashboard
+3. Click **Continue** → session cookie + `profiles` terms row → `/feed`
 
 ### Auth routes
 
@@ -163,6 +163,7 @@ Manual flow:
 | `/auth/confirm`   | Confirm Continue page (`token_hash`); POSTs to callback                                  |
 | `/auth/callback`  | Completes OTP (`token_hash`) or PKCE `code`; upserts terms on `profiles` when pending    |
 | `/terms`          | Terms of service placeholder                                                             |
+| `/feed`           | Product recipe feed (requires session + accepted terms; else `/auth/signin`); post-login landing |
 | `/dashboard`      | Example protected page (requires session + accepted terms; else `/auth/signin`)          |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication and current terms acceptance.
@@ -189,7 +190,7 @@ Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or
 
 ## Smoke test
 
-`scripts/smoke.mjs` walks the magic-link + terms auth flow over HTTP without a human mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` with `token_hash` → dashboard → sign-out. It imports `@supabase/supabase-js` only for the Admin call.
+`scripts/smoke.mjs` walks the magic-link + terms auth flow over HTTP without a human mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` with `token_hash` → `/feed` → dashboard gate checks → sign-out. It imports `@supabase/supabase-js` only for the Admin call.
 
 Run it against the dev server or the production preview after dependency upgrades:
 

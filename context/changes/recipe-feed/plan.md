@@ -253,25 +253,25 @@ No database migrations. Deploy is code-only. After deploy, Auth redirect allow-l
 
 #### Automated
 
-- [x] 2.1 `npm run lint` passes
-- [x] 2.2 `npm run build` succeeds with the new feed route present
+- [x] 2.1 `npm run lint` passes — 1b13a43
+- [x] 2.2 `npm run build` succeeds with the new feed route present — 1b13a43
 
 #### Manual
 
-- [ ] 2.3 Signed-in + terms user sees the three seed recipes (titles + descriptions) on `/feed`
-- [ ] 2.4 Each card links to `/recipes/<slug>` (404 until S-03 is acceptable)
-- [ ] 2.5 Empty catalog shows empty copy — not error copy
-- [ ] 2.6 List failure shows error copy — not empty copy
-- [ ] 2.7 Anonymous still redirected (Phase 1 invariant)
+- [x] 2.3 Signed-in + terms user sees the three seed recipes (titles + descriptions) on `/feed` — 1b13a43
+- [x] 2.4 Each card links to `/recipes/<slug>` (404 until S-03 is acceptable) — 1b13a43
+- [x] 2.5 Empty catalog shows empty copy — not error copy — 1b13a43
+- [x] 2.6 List failure shows error copy — not empty copy — 1b13a43
+- [x] 2.7 Anonymous still redirected (Phase 1 invariant) — 1b13a43
 
 ### Phase 3: Smoke and documentation
 
 #### Automated
 
-- [ ] 3.1 `npm run smoke` passes against a running server with local Supabase (seed present)
-- [ ] 3.2 `npm run lint` passes
+- [x] 3.1 `npm run smoke` passes against a running server with local Supabase (seed present)
+- [x] 3.2 `npm run lint` passes
 
 #### Manual
 
-- [ ] 3.3 README route table matches implemented `/feed` behavior
-- [ ] 3.4 Quick manual pass: anonymous `/feed` → sign-in; complete magic link → `/feed` with recipes visible
+- [x] 3.3 README route table matches implemented `/feed` behavior
+- [x] 3.4 Quick manual pass: anonymous `/feed` → sign-in; complete magic link → `/feed` with recipes visible

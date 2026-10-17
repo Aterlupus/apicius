@@ -12,6 +12,7 @@ milestone_seq: 1
 milestone_status: open
 ---
 
+
 # Roadmap: Apicius
 
 > Derived from `context/foundation/prd.md` (v1) + auto-researched codebase baseline.
@@ -43,7 +44,7 @@ A home cook hits workflow friction when a recipe is a wall of text: they reconst
 | ----- | ---------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
 | F-01  | recipe-graph-seed      | (foundation) minimal recipe-graph data contract + seed catalog readable by the app   | —             | FR-003, FR-004, Business Logic   | done |
 | S-01  | magic-link-and-terms   | user can sign in via magic link and accept terms before accessing the product        | —             | US-01, FR-001, FR-002            | done |
-| S-02  | recipe-feed            | authenticated user can view a simple untargeted feed of recipes                      | F-01, S-01    | US-01, FR-003                    | proposed |
+| S-02  | recipe-feed            | authenticated user can view a simple untargeted feed of recipes                      | F-01, S-01    | US-01, FR-003                    | in-progress |
 | S-03  | recipe-graph-detail    | user can open a recipe and see a readable graph plus ingredients, tools, and skills  | S-02, F-01    | US-01, FR-004, FR-005, FR-006, FR-007 | proposed |
 
 ## Streams
@@ -107,7 +108,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Kept deliberately thin (untargeted, few-second load) so it bridges entry to the graph proof without burning the time budget on ranking.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-03: Recipe as readable graph with inventories
 

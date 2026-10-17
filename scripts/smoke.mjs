@@ -1,5 +1,5 @@
 // Smoke test: proves the built app, the Cloudflare adapter, and the Supabase
-// magic-link + terms auth flow still work together.
+// magic-link + terms auth flow still work together (callback lands on /feed).
 //
 // Requires a live server and Admin credentials for generateLink (no mailbox):
 //   SUPABASE_URL + SUPABASE_SECRET_KEY
@@ -105,6 +105,7 @@ async function completeMagicLinkViaAdmin() {
 const steps = [
   ["home renders", () => request("/"), { status: 200 }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["feed redirects anonymous user", () => request("/feed"), { status: 302, location: "/auth/signin" }],
   [
     "magic-link request with terms → check-email",
     async () => {
@@ -116,7 +117,8 @@ const steps = [
     },
     { status: 302, location: "/auth/check-email" },
   ],
-  ["admin generateLink + callback completes session", completeMagicLinkViaAdmin, { status: 302, location: "/" }],
+  ["admin generateLink + callback completes session", completeMagicLinkViaAdmin, { status: 302, location: "/feed" }],
+  ["feed renders for signed-in user", () => request("/feed"), { status: 200 }],
   ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
