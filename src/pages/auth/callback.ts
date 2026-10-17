@@ -30,7 +30,7 @@ async function persistTermsAndRedirect(
     }
 
     context.cookies.delete(PENDING_TERMS_COOKIE, { path: "/" });
-    return context.redirect("/");
+    return context.redirect("/feed");
   }
 
   // No pending acceptance from this request — avoid signed-in limbo without terms.
@@ -39,7 +39,7 @@ async function persistTermsAndRedirect(
   const { data: profile } = await supabase.from("profiles").select("terms_version").eq("user_id", userId).maybeSingle();
 
   if (hasAcceptedTerms(profile)) {
-    return context.redirect("/");
+    return context.redirect("/feed");
   }
 
   await supabase.auth.signOut();
