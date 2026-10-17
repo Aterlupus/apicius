@@ -268,10 +268,10 @@ No database migrations. Deploy is code-only. After deploy, Auth redirect allow-l
 
 #### Automated
 
-- [x] 3.1 `npm run smoke` passes against a running server with local Supabase (seed present)
-- [x] 3.2 `npm run lint` passes
+- [x] 3.1 `npm run smoke` passes against a running server with local Supabase (seed present) — 2d24cf2
+- [x] 3.2 `npm run lint` passes — 2d24cf2
 
 #### Manual
 
-- [x] 3.3 README route table matches implemented `/feed` behavior
-- [x] 3.4 Quick manual pass: anonymous `/feed` → sign-in; complete magic link → `/feed` with recipes visible
+- [x] 3.3 README route table matches implemented `/feed` behavior — 2d24cf2
+- [x] 3.4 Quick manual pass: anonymous `/feed` → sign-in; complete magic link → `/feed` with recipes visible — 2d24cf2
