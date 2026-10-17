@@ -3,7 +3,7 @@ project: Apicius
 version: 1
 status: draft
 created: 2026-10-05
-updated: 2026-10-12
+updated: 2026-10-17
 prd_version: 1
 main_goal: market-feedback
 top_blocker: time
@@ -42,7 +42,7 @@ A home cook hits workflow friction when a recipe is a wall of text: they reconst
 | ID    | Change ID              | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | ---------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
 | F-01  | recipe-graph-seed      | (foundation) minimal recipe-graph data contract + seed catalog readable by the app   | —             | FR-003, FR-004, Business Logic   | done |
-| S-01  | magic-link-and-terms   | user can sign in via magic link and accept terms before accessing the product        | —             | US-01, FR-001, FR-002            | in-progress |
+| S-01  | magic-link-and-terms   | user can sign in via magic link and accept terms before accessing the product        | —             | US-01, FR-001, FR-002            | done |
 | S-02  | recipe-feed            | authenticated user can view a simple untargeted feed of recipes                      | F-01, S-01    | US-01, FR-003                    | proposed |
 | S-03  | recipe-graph-detail    | user can open a recipe and see a readable graph plus ingredients, tools, and skills  | S-02, F-01    | US-01, FR-004, FR-005, FR-006, FR-007 | proposed |
 
@@ -95,7 +95,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Auth scaffold already exists (password paths); this slice adapts it to magic link + ToS rather than re-scaffolding — early so the full US-01 path can start.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-02: Untargeted recipe feed
 
@@ -152,3 +152,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 ## Done
 
 - **F-01: (foundation) a minimal recipe-as-graph data contract and seed catalog exist so the feed and recipe detail can read real content end-to-end.** — Archived 2026-10-11 → `context/archive/2026-10-05-recipe-graph-seed/`. Lesson: —.
+- **S-01: user can register or sign in via magic link and accept the terms of service before accessing gated product flows.** — Archived 2026-10-17 → `context/archive/2026-10-11-magic-link-and-terms/`. Lesson: —.
