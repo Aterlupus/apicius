@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase";
-import { TERMS_VERSION } from "@/lib/terms";
+import { hasAcceptedTerms, TERMS_VERSION } from "@/lib/terms";
 
 export const prerender = false;
 
@@ -28,10 +28,22 @@ async function persistTermsAndRedirect(
     if (profileError) {
       return context.redirect(`/auth/signin?error=${encodeURIComponent(profileError.message)}`);
     }
+
+    context.cookies.delete(PENDING_TERMS_COOKIE, { path: "/" });
+    return context.redirect("/");
   }
 
+  // No pending acceptance from this request — avoid signed-in limbo without terms.
   context.cookies.delete(PENDING_TERMS_COOKIE, { path: "/" });
-  return context.redirect("/");
+
+  const { data: profile } = await supabase.from("profiles").select("terms_version").eq("user_id", userId).maybeSingle();
+
+  if (hasAcceptedTerms(profile)) {
+    return context.redirect("/");
+  }
+
+  await supabase.auth.signOut();
+  return context.redirect("/auth/signin?error=terms_required");
 }
 
 /** PKCE / Auth error redirects (legacy verify URL or OAuth-style errors). */

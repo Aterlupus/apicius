@@ -167,6 +167,8 @@ Manual flow:
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication and current terms acceptance.
 
+> **Terms gate (MVP):** acceptance is recorded in `profiles` and enforced in middleware for protected routes. Authenticated clients can also write their own `profiles` row via the Data API (by design for this slice). Treat this as a soft compliance gate for draft ToS, not hard attestation against a forged self-update. Hardening (server-only writes) is deferred.
+
 ## Deployment
 
 This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).

@@ -296,6 +296,11 @@ Rewrite smoke for magic link + terms; give CI a service-role key for `generateLi
 
 ---
 
+## Addendum (impl-review)
+
+- Terms / `profiles` writes by `authenticated` are an intentional **soft MVP gate**; middleware enforcement is UX/compliance for draft ToS, not hard authz against Data API self-upsert. Server-only write hardening is deferred. (impl-review F1, Fix A)
+- Happy path uses in-repo `supabase/templates/magic_link.html` + `/auth/confirm` + POST `verifyOtp(token_hash)` so email preview/prefetch cannot consume the one-time `/auth/v1/verify` URL. This supersedes the Phase 2 PKCE-only `emailRedirectTo → /auth/callback` sketch and the “no custom email HTML in-repo” non-goal for local Auth. PKCE GET on `/auth/callback` remains as a fallback. (impl-review F2/F3)
+
 ## Testing Strategy
 
 ### Unit Tests:
