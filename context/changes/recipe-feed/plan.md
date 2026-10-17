@@ -240,21 +240,21 @@ No database migrations. Deploy is code-only. After deploy, Auth redirect allow-l
 
 #### Automated
 
-- [x] 1.1 `npm run lint` passes
-- [x] 1.2 `PROTECTED_ROUTES` contains `"/feed"` and still contains `"/dashboard"`
+- [x] 1.1 `npm run lint` passes — cd5ae47
+- [x] 1.2 `PROTECTED_ROUTES` contains `"/feed"` and still contains `"/dashboard"` — cd5ae47
 
 #### Manual
 
-- [x] 1.3 Anonymous `GET /feed` redirects to `/auth/signin`
-- [x] 1.4 After magic-link + terms, browser lands on `/feed`
-- [x] 1.5 Signed-in Topbar shows Feed → `/feed`
+- [x] 1.3 Anonymous `GET /feed` redirects to `/auth/signin` — cd5ae47
+- [x] 1.4 After magic-link + terms, browser lands on `/feed` — cd5ae47
+- [x] 1.5 Signed-in Topbar shows Feed → `/feed` — cd5ae47
 
 ### Phase 2: Feed page
 
 #### Automated
 
-- [ ] 2.1 `npm run lint` passes
-- [ ] 2.2 `npm run build` succeeds with the new feed route present
+- [x] 2.1 `npm run lint` passes
+- [x] 2.2 `npm run build` succeeds with the new feed route present
 
 #### Manual
 
