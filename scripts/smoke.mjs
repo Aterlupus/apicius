@@ -122,6 +122,7 @@ const steps = [
   ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["feed redirects after signout", () => request("/feed"), { status: 302, location: "/auth/signin" }],
 ];
 
 let failed = 0;

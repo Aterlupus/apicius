@@ -117,7 +117,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **PRD refs:** US-01, FR-004, FR-005, FR-006, FR-007
 - **Prerequisites:** S-02, F-01
 - **Parallel with:** —
-- **Blockers:** —
+- **Blockers:** Gate `/recipes` (or detail path) via `PROTECTED_ROUTES` (or equivalent) when the detail page lands — feed already links there ungated until S-03.
 - **Unknowns:** —
 - **Risk:** Graph readability across viewports (including phone-while-cooking) is the load-bearing UX bet and the main time risk called out in PRD FR-004 — placed as soon as feed + seed exist because this is the market-feedback signal.
 - **Status:** proposed

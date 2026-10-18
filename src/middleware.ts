@@ -25,11 +25,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
       return context.redirect("/auth/signin");
     }
 
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("terms_version")
       .eq("user_id", context.locals.user.id)
       .maybeSingle();
+
+    if (profileError) {
+      return context.redirect("/auth/signin?error=profile_unavailable");
+    }
 
     if (!hasAcceptedTerms(profile)) {
       return context.redirect("/auth/signin?error=terms_required");
