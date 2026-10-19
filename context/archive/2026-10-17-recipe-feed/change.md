@@ -1,10 +1,10 @@
 ---
 change_id: recipe-feed
 title: Untargeted recipe feed (S-02)
-status: impl_reviewed
+status: archived
 created: 2026-10-17
 updated: 2026-10-19
-archived_at: null
+archived_at: 2026-10-19T22:23:17Z
 ---
 
 ## Notes
