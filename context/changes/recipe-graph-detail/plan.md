@@ -325,29 +325,29 @@ No DB migrations. No seed changes required. Middleware gate is the only access-c
 
 #### Automated
 
-- [x] 2.1 npm run lint passes
-- [x] 2.2 Existing derive unit tests still pass
+- [x] 2.1 npm run lint passes — bc82c6f
+- [x] 2.2 Existing derive unit tests still pass — bc82c6f
 
 #### Manual
 
-- [x] 2.3 For each seed recipe, ingredients list matches catalog quantities
-- [x] 2.4 Empty tools or skills still show section + empty message
-- [x] 2.5 Desktop inventories beside graph region; mobile inventories below
+- [x] 2.3 For each seed recipe, ingredients list matches catalog quantities — bc82c6f
+- [x] 2.4 Empty tools or skills still show section + empty message — bc82c6f
+- [x] 2.5 Desktop inventories beside graph region; mobile inventories below — bc82c6f
 
 ### Phase 3: Flow-document graph
 
 #### Automated
 
-- [ ] 3.1 npm run lint passes
-- [ ] 3.2 npm run build succeeds
+- [x] 3.1 npm run lint passes
+- [x] 3.2 npm run build succeeds
 
 #### Manual
 
-- [ ] 3.3 scrambled-eggs and garlic-butter-toast read as a coherent flow
-- [ ] 3.4 Stage jump links scroll to the correct stage section
-- [ ] 3.5 Amount toggle off: nodes without quantities; list still has quantities
-- [ ] 3.6 Amount toggle on: ingredient nodes show amount/unit; list still correct
-- [ ] 3.7 Usable by scrolling on a phone-width viewport
+- [x] 3.3 scrambled-eggs and garlic-butter-toast read as a coherent flow
+- [x] 3.4 Stage jump links scroll to the correct stage section
+- [x] 3.5 Amount toggle off: nodes without quantities; list still has quantities
+- [x] 3.6 Amount toggle on: ingredient nodes show amount/unit; list still correct
+- [x] 3.7 Usable by scrolling on a phone-width viewport
 
 ### Phase 4: SVG parallel joins
 

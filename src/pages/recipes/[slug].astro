@@ -1,6 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
+import RecipeFlowDocument from "@/components/RecipeFlowDocument.astro";
 import RecipeInventories from "@/components/RecipeInventories.astro";
 import { createClient } from "@/lib/supabase";
 import { getRecipeBySlug } from "@/lib/services/recipes";
@@ -73,7 +74,7 @@ const pageTitle = mode === "ok" && recipe ? recipe.title : "Recipe";
                 aria-label="Recipe graph"
                 class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl"
               >
-                <p class="text-sm leading-relaxed text-blue-100/50">Cooking graph will appear here.</p>
+                <RecipeFlowDocument nodes={recipe.nodes} edges={recipe.edges} />
               </section>
 
               <aside class="w-full shrink-0 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl lg:w-72">

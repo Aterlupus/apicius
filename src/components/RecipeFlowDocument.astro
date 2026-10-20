@@ -1,0 +1,173 @@
+---
+import type { RecipeEdge, RecipeNode } from "@/types";
+
+interface Props {
+  nodes: RecipeNode[];
+  edges: RecipeEdge[];
+}
+
+const { nodes, edges } = Astro.props;
+
+const nodeById = new Map(nodes.map((node) => [node.id, node]));
+/** Stages in service sort order (nodes already position-sorted). */
+const stages = nodes.filter((node) => node.type === "stage");
+
+function stageAnchorId(id: number): string {
+  return `stage-${id}`;
+}
+
+function quantityLabel(node: RecipeNode): string | null {
+  const { amount, unit } = node;
+  if (amount != null && unit) return `${amount} ${unit}`;
+  if (amount != null) return String(amount);
+  if (unit) return unit;
+  return null;
+}
+
+/** Incoming edges for a stage, preserving service edge order. */
+function incomingEdges(stageId: number): RecipeEdge[] {
+  return edges.filter((edge) => edge.toNodeId === stageId);
+}
+---
+
+<div class="recipe-flow space-y-6" data-recipe-flow>
+  {stages.length > 0 ? (
+    <nav aria-labelledby="recipe-stage-jump" class="space-y-2">
+      <h2 id="recipe-stage-jump" class="text-sm font-semibold tracking-wide text-white uppercase">
+        Stages
+      </h2>
+      <ol class="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
+        {stages.map((stage, index) => (
+          <li class="text-blue-100/70">
+            <a
+              href={`#${stageAnchorId(stage.id)}`}
+              class="text-blue-100/80 underline decoration-white/20 underline-offset-2 transition-colors hover:text-white hover:decoration-white/40"
+            >
+              {index + 1}. {stage.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  ) : null}
+
+  <label class="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-blue-100/70">
+    <input
+      type="checkbox"
+      data-amount-toggle
+      class="mt-0.5 size-4 shrink-0 rounded border-white/20 bg-white/5 text-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/40"
+    />
+    <span>
+      Show amounts on ingredients
+      <span class="mt-0.5 block text-xs text-blue-100/45">
+        Off by default — quantities stay on the ingredients list
+      </span>
+    </span>
+  </label>
+
+  {stages.length === 0 ? (
+    <p class="text-sm leading-relaxed text-blue-100/50">This recipe has no cooking stages yet.</p>
+  ) : (
+    <div class="space-y-8">
+      {stages.map((stage) => {
+        const incoming = incomingEdges(stage.id);
+        const multiIn = incoming.length > 1;
+
+        return (
+          <section
+            id={stageAnchorId(stage.id)}
+            aria-labelledby={`${stageAnchorId(stage.id)}-heading`}
+            class="scroll-mt-24 space-y-4 border-t border-white/10 pt-6 first:border-t-0 first:pt-0"
+            data-stage-id={stage.id}
+            data-multi-in={multiIn ? "true" : undefined}
+          >
+            <div>
+              <p class="mb-1 text-xs font-medium tracking-wide text-blue-100/45 uppercase">Stage</p>
+              <h3 id={`${stageAnchorId(stage.id)}-heading`} class="text-lg font-semibold text-white">
+                {stage.label}
+              </h3>
+              {stage.note ? <p class="mt-1 text-sm leading-relaxed text-blue-100/50">{stage.note}</p> : null}
+            </div>
+
+            {incoming.length === 0 ? (
+              <p class="text-sm text-blue-100/50">No incoming steps.</p>
+            ) : (
+              <div class="space-y-3">
+                <p class="text-xs font-medium tracking-wide text-blue-100/45 uppercase">
+                  {multiIn ? "Inputs join here" : "From"}
+                </p>
+                {/*
+                    Multi-input / parallel join: sibling contributions under one stage,
+                    not a single global numbered steps list.
+                  */}
+                <ul
+                  class:list={["gap-3", multiIn ? "grid grid-cols-1 sm:grid-cols-2" : "flex flex-col"]}
+                  data-join={multiIn ? "true" : undefined}
+                >
+                  {incoming.map((edge) => {
+                    const from = nodeById.get(edge.fromNodeId);
+                    if (!from) return null;
+
+                    const quantity = from.type === "ingredient" ? quantityLabel(from) : null;
+                    const meta = [...edge.tools, ...edge.skills];
+
+                    return (
+                      <li class="rounded-lg border border-white/10 bg-white/[0.03] p-3" data-edge-id={edge.id}>
+                        {from.type === "ingredient" ? (
+                          <div class="mb-2">
+                            <span class="text-xs font-medium tracking-wide text-blue-100/45 uppercase">Ingredient</span>
+                            <p class="text-sm font-medium text-blue-100/90">
+                              <span>{from.label}</span>
+                              {quantity ? (
+                                <span data-node-amount class="text-blue-100/55">
+                                  {" "}
+                                  — {quantity}
+                                </span>
+                              ) : null}
+                            </p>
+                            {from.note ? <p class="mt-0.5 text-xs text-blue-100/40">{from.note}</p> : null}
+                          </div>
+                        ) : (
+                          <div class="mb-2">
+                            <span class="text-xs font-medium tracking-wide text-blue-100/45 uppercase">From stage</span>
+                            <p class="text-sm font-medium text-white">
+                              <a
+                                href={`#${stageAnchorId(from.id)}`}
+                                class="underline decoration-white/20 underline-offset-2 transition-colors hover:decoration-white/50"
+                              >
+                                {from.label}
+                              </a>
+                            </p>
+                          </div>
+                        )}
+
+                        <p class="text-sm leading-relaxed text-blue-100/80">
+                          <span class="font-medium text-white">{edge.label}</span>
+                        </p>
+
+                        {meta.length > 0 ? (
+                          <p class="mt-1.5 text-xs leading-relaxed text-blue-100/40">{meta.join(" · ")}</p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  )}
+</div>
+
+<style>
+  /* Amounts on ingredient nodes: markup present, hidden until toggle is checked */
+  .recipe-flow [data-node-amount] {
+    display: none;
+  }
+
+  .recipe-flow:has([data-amount-toggle]:checked) [data-node-amount] {
+    display: inline;
+  }
+</style>
