@@ -1,5 +1,6 @@
 ---
 import type { RecipeEdge, RecipeNode } from "@/types";
+import { findParallelJoins, layoutParallelJoinCue, parallelBranchStageIds } from "@/lib/recipe-flow-join";
 
 interface Props {
   nodes: RecipeNode[];
@@ -11,6 +12,10 @@ const { nodes, edges } = Astro.props;
 const nodeById = new Map(nodes.map((node) => [node.id, node]));
 /** Stages in service sort order (nodes already position-sorted). */
 const stages = nodes.filter((node) => node.type === "stage");
+
+const parallelJoins = findParallelJoins(nodes, edges);
+const joinByStageId = new Map(parallelJoins.map((join) => [join.stageId, join]));
+const branchStageIds = parallelBranchStageIds(parallelJoins);
 
 function stageAnchorId(id: number): string {
   return `stage-${id}`;
@@ -72,6 +77,11 @@ function incomingEdges(stageId: number): RecipeEdge[] {
       {stages.map((stage) => {
         const incoming = incomingEdges(stage.id);
         const multiIn = incoming.length > 1;
+        const parallelJoin = joinByStageId.get(stage.id);
+        const isParallelBranch = branchStageIds.has(stage.id);
+        const joinCue = parallelJoin
+          ? layoutParallelJoinCue(parallelJoin.branchStages.map((branch) => branch.label))
+          : null;
 
         return (
           <section
@@ -80,14 +90,71 @@ function incomingEdges(stageId: number): RecipeEdge[] {
             class="scroll-mt-24 space-y-4 border-t border-white/10 pt-6 first:border-t-0 first:pt-0"
             data-stage-id={stage.id}
             data-multi-in={multiIn ? "true" : undefined}
+            data-parallel-join={parallelJoin ? "true" : undefined}
+            data-parallel-branch={isParallelBranch ? "true" : undefined}
           >
             <div>
+              {isParallelBranch ? (
+                <p class="mb-2 flex items-center gap-2 text-xs font-medium tracking-wide text-blue-200/70 uppercase">
+                  <svg class="size-3.5 shrink-0 text-blue-300/80" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="M3 1v12M11 1v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <path d="M3 4h3.5M7.5 10H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                  <span>Parallel path</span>
+                </p>
+              ) : null}
               <p class="mb-1 text-xs font-medium tracking-wide text-blue-100/45 uppercase">Stage</p>
               <h3 id={`${stageAnchorId(stage.id)}-heading`} class="text-lg font-semibold text-white">
                 {stage.label}
               </h3>
               {stage.note ? <p class="mt-1 text-sm leading-relaxed text-blue-100/50">{stage.note}</p> : null}
             </div>
+
+            {joinCue && parallelJoin ? (
+              <figure class="space-y-2" data-join-cue>
+                <figcaption class="text-xs font-medium tracking-wide text-blue-100/45 uppercase">
+                  Parallel paths join
+                </figcaption>
+                <svg
+                  class="h-auto w-full max-w-md text-blue-200/70"
+                  viewBox={joinCue.viewBox}
+                  role="img"
+                  aria-label={`${parallelJoin.branchStages.map((b) => b.label).join(" and ")} join into ${stage.label}`}
+                >
+                  {joinCue.branches.map((branch) => (
+                    <g>
+                      <text
+                        x={branch.labelX}
+                        y={branch.labelY}
+                        text-anchor={branch.textAnchor}
+                        class="fill-blue-100/80"
+                        style="font-size: 11px; font-weight: 500;"
+                      >
+                        {branch.label}
+                      </text>
+                      <path
+                        d={branch.pathD}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        class="opacity-80"
+                      />
+                    </g>
+                  ))}
+                  <circle cx={joinCue.joinX} cy={joinCue.joinY} r="3.5" class="fill-blue-300/90" />
+                  <text
+                    x={joinCue.joinX}
+                    y={joinCue.joinY + 16}
+                    text-anchor="middle"
+                    class="fill-white/90"
+                    style="font-size: 10px; font-weight: 600;"
+                  >
+                    {stage.label}
+                  </text>
+                </svg>
+              </figure>
+            ) : null}
 
             {incoming.length === 0 ? (
               <p class="text-sm text-blue-100/50">No incoming steps.</p>
