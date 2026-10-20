@@ -1,6 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
+import RecipeInventories from "@/components/RecipeInventories.astro";
 import { createClient } from "@/lib/supabase";
 import { getRecipeBySlug } from "@/lib/services/recipes";
 import type { RecipeDetail } from "@/types";
@@ -37,7 +38,7 @@ const pageTitle = mode === "ok" && recipe ? recipe.title : "Recipe";
     <div class="relative z-10 p-4 sm:p-8">
       <Topbar />
 
-      <div class="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+      <div class="mx-auto max-w-5xl px-4 py-8 sm:py-12">
         {mode === "error" && (
           <div class="rounded-xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
             <h1 class="mb-2 text-xl font-semibold text-white">Recipe unavailable</h1>
@@ -64,7 +65,21 @@ const pageTitle = mode === "ok" && recipe ? recipe.title : "Recipe";
             {recipe.description ? (
               <p class="mb-8 text-sm leading-relaxed text-blue-100/60 sm:text-base">{recipe.description}</p>
             ) : null}
-            <!-- Graph and inventories: later phases -->
+
+            <div
+              class:list={["flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8", !recipe.description && "mt-4"]}
+            >
+              <section
+                aria-label="Recipe graph"
+                class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl"
+              >
+                <p class="text-sm leading-relaxed text-blue-100/50">Cooking graph will appear here.</p>
+              </section>
+
+              <aside class="w-full shrink-0 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl lg:w-72">
+                <RecipeInventories ingredients={recipe.ingredients} tools={recipe.tools} skills={recipe.skills} />
+              </aside>
+            </div>
           </>
         )}
       </div>

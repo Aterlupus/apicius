@@ -1,0 +1,73 @@
+---
+import type { RecipeIngredient } from "@/types";
+
+interface Props {
+  ingredients: RecipeIngredient[];
+  tools: string[];
+  skills: string[];
+}
+
+const { ingredients, tools, skills } = Astro.props;
+
+function quantityLabel(ingredient: RecipeIngredient): string | null {
+  const { amount, unit } = ingredient;
+  if (amount != null && unit) return `${amount} ${unit}`;
+  if (amount != null) return String(amount);
+  if (unit) return unit;
+  return null;
+}
+---
+
+<div class="space-y-6">
+  <section aria-labelledby="inventory-ingredients">
+    <h2 id="inventory-ingredients" class="mb-3 text-sm font-semibold tracking-wide text-white uppercase">
+      Ingredients
+    </h2>
+    {ingredients.length === 0 ? (
+      <p class="text-sm text-blue-100/50">None required</p>
+    ) : (
+      <ul class="space-y-2">
+        {ingredients.map((ingredient) => {
+          const quantity = quantityLabel(ingredient);
+          return (
+            <li class="text-sm leading-relaxed text-blue-100/80">
+              <span class="font-medium text-white">{ingredient.label}</span>
+              {quantity ? <span class="text-blue-100/60"> — {quantity}</span> : null}
+              {ingredient.note ? <span class="mt-0.5 block text-xs text-blue-100/45">{ingredient.note}</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+
+  <section aria-labelledby="inventory-tools">
+    <h2 id="inventory-tools" class="mb-3 text-sm font-semibold tracking-wide text-white uppercase">
+      Tools
+    </h2>
+    {tools.length === 0 ? (
+      <p class="text-sm text-blue-100/50">None required</p>
+    ) : (
+      <ul class="space-y-1.5">
+        {tools.map((tool) => (
+          <li class="text-sm leading-relaxed text-blue-100/80">{tool}</li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section aria-labelledby="inventory-skills">
+    <h2 id="inventory-skills" class="mb-3 text-sm font-semibold tracking-wide text-white uppercase">
+      Skills
+    </h2>
+    {skills.length === 0 ? (
+      <p class="text-sm text-blue-100/50">None required</p>
+    ) : (
+      <ul class="space-y-1.5">
+        {skills.map((skill) => (
+          <li class="text-sm leading-relaxed text-blue-100/80">{skill}</li>
+        ))}
+      </ul>
+    )}
+  </section>
+</div>

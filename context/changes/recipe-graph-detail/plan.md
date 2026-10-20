@@ -325,14 +325,14 @@ No DB migrations. No seed changes required. Middleware gate is the only access-c
 
 #### Automated
 
-- [ ] 2.1 npm run lint passes
-- [ ] 2.2 Existing derive unit tests still pass
+- [x] 2.1 npm run lint passes
+- [x] 2.2 Existing derive unit tests still pass
 
 #### Manual
 
-- [ ] 2.3 For each seed recipe, ingredients list matches catalog quantities
-- [ ] 2.4 Empty tools or skills still show section + empty message
-- [ ] 2.5 Desktop inventories beside graph region; mobile inventories below
+- [x] 2.3 For each seed recipe, ingredients list matches catalog quantities
+- [x] 2.4 Empty tools or skills still show section + empty message
+- [x] 2.5 Desktop inventories beside graph region; mobile inventories below
 
 ### Phase 3: Flow-document graph
 
