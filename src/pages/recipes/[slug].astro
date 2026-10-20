@@ -1,0 +1,73 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { createClient } from "@/lib/supabase";
+import { getRecipeBySlug } from "@/lib/services/recipes";
+import type { RecipeDetail } from "@/types";
+
+export const prerender = false;
+
+type DetailMode = "ok" | "not-found" | "error";
+
+const { slug } = Astro.params;
+
+let mode: DetailMode = "error";
+let recipe: RecipeDetail | null = null;
+
+const client = createClient(Astro.request.headers, Astro.cookies);
+
+if (client && slug) {
+  try {
+    recipe = await getRecipeBySlug(client, slug);
+    mode = recipe ? "ok" : "not-found";
+  } catch {
+    mode = "error";
+    recipe = null;
+  }
+}
+
+const pageTitle = mode === "ok" && recipe ? recipe.title : "Recipe";
+---
+
+<Layout title={pageTitle}>
+  <div class="bg-cosmic relative min-h-screen w-full overflow-hidden">
+    <div class="pointer-events-none absolute top-1/4 -left-24 h-[350px] w-[350px] rounded-full bg-purple-500/20 blur-[120px]"></div>
+    <div class="pointer-events-none absolute top-2/3 -right-16 h-[250px] w-[250px] rounded-full bg-blue-500/15 blur-[100px]"></div>
+
+    <div class="relative z-10 p-4 sm:p-8">
+      <Topbar />
+
+      <div class="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+        {mode === "error" && (
+          <div class="rounded-xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
+            <h1 class="mb-2 text-xl font-semibold text-white">Recipe unavailable</h1>
+            <p class="text-sm leading-relaxed text-blue-100/60">
+              We could not load this recipe right now. Please try again in a moment.
+            </p>
+          </div>
+        )}
+
+        {mode === "not-found" && (
+          <div class="rounded-xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
+            <h1 class="mb-2 text-xl font-semibold text-white">Recipe not found</h1>
+            <p class="text-sm leading-relaxed text-blue-100/60">
+              No recipe matches this link. It may have been removed or the URL is incorrect.
+            </p>
+          </div>
+        )}
+
+        {mode === "ok" && recipe && (
+          <>
+            <h1 class="mb-4 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent sm:text-4xl">
+              {recipe.title}
+            </h1>
+            {recipe.description ? (
+              <p class="mb-8 text-sm leading-relaxed text-blue-100/60 sm:text-base">{recipe.description}</p>
+            ) : null}
+            <!-- Graph and inventories: later phases -->
+          </>
+        )}
+      </div>
+    </div>
+  </div>
+</Layout>
