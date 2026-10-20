@@ -310,16 +310,16 @@ No DB migrations. No seed changes required. Middleware gate is the only access-c
 
 #### Automated
 
-- [x] 1.1 npm run lint passes
-- [x] 1.2 PROTECTED_ROUTES contains "/recipes"
-- [x] 1.3 File src/pages/recipes/[slug].astro exists with prerender = false
+- [x] 1.1 npm run lint passes — 9726579
+- [x] 1.2 PROTECTED_ROUTES contains "/recipes" — 9726579
+- [x] 1.3 File src/pages/recipes/[slug].astro exists with prerender = false — 9726579
 
 #### Manual
 
-- [x] 1.4 Anonymous GET /recipes/scrambled-eggs redirects to /auth/signin
-- [x] 1.5 Signed-in user with known slug gets 200 and sees recipe title (or clear ok shell)
-- [x] 1.6 Unknown slug shows not-found UI (not the error UI)
-- [x] 1.7 Forced service failure / misconfig path shows error UI distinct from not-found
+- [x] 1.4 Anonymous GET /recipes/scrambled-eggs redirects to /auth/signin — 9726579
+- [x] 1.5 Signed-in user with known slug gets 200 and sees recipe title (or clear ok shell) — 9726579
+- [x] 1.6 Unknown slug shows not-found UI (not the error UI) — 9726579
+- [x] 1.7 Forced service failure / misconfig path shows error UI distinct from not-found — 9726579
 
 ### Phase 2: Inventories
 
