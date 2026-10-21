@@ -107,6 +107,11 @@ const steps = [
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   ["feed redirects anonymous user", () => request("/feed"), { status: 302, location: "/auth/signin" }],
   [
+    "recipe detail redirects anonymous user",
+    () => request("/recipes/scrambled-eggs"),
+    { status: 302, location: "/auth/signin" },
+  ],
+  [
     "magic-link request with terms → check-email",
     async () => {
       const actual = await requestMagicLink();
@@ -119,6 +124,7 @@ const steps = [
   ],
   ["admin generateLink + callback completes session", completeMagicLinkViaAdmin, { status: 302, location: "/feed" }],
   ["feed renders for signed-in user", () => request("/feed"), { status: 200 }],
+  ["recipe detail renders for signed-in user", () => request("/recipes/scrambled-eggs"), { status: 200 }],
   ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],

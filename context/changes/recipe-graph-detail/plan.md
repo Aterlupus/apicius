@@ -353,27 +353,27 @@ No DB migrations. No seed changes required. Middleware gate is the only access-c
 
 #### Automated
 
-- [x] 4.1 npm run lint passes
-- [x] 4.2 npm run build succeeds
-- [x] 4.3 No new graph-visualization package in package.json dependencies
+- [x] 4.1 npm run lint passes — a167ef2
+- [x] 4.2 npm run build succeeds — a167ef2
+- [x] 4.3 No new graph-visualization package in package.json dependencies — a167ef2
 
 #### Manual
 
-- [x] 4.4 weeknight-pasta parallel paths and join are visually apparent
-- [x] 4.5 Phone-width: join cue remains legible without canvas-library pan
-- [x] 4.6 Linear seeds still look clean
+- [x] 4.4 weeknight-pasta parallel paths and join are visually apparent — a167ef2
+- [x] 4.5 Phone-width: join cue remains legible without canvas-library pan — a167ef2
+- [x] 4.6 Linear seeds still look clean — a167ef2
 
 ### Phase 5: Verification
 
 #### Automated
 
-- [ ] 5.1 npm run lint passes
-- [ ] 5.2 npm run build succeeds
-- [ ] 5.3 npm run smoke passes with new /recipes steps
+- [x] 5.1 npm run lint passes
+- [x] 5.2 npm run build succeeds
+- [x] 5.3 npm run smoke passes with new /recipes steps
 
 #### Manual
 
-- [ ] 5.4 Full path magic link → terms → feed → recipe → graph + inventories usable
-- [ ] 5.5 FR-004 phone-width: graph legible and stage jumps work
-- [ ] 5.6 404 vs error distinct; empty tools/skills message where applicable
-- [ ] 5.7 Amount toggle still defaults off
+- [x] 5.4 Full path magic link → terms → feed → recipe → graph + inventories usable
+- [x] 5.5 FR-004 phone-width: graph legible and stage jumps work
+- [x] 5.6 404 vs error distinct; empty tools/skills message where applicable
+- [x] 5.7 Amount toggle still defaults off
