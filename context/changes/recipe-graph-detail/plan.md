@@ -367,13 +367,13 @@ No DB migrations. No seed changes required. Middleware gate is the only access-c
 
 #### Automated
 
-- [x] 5.1 npm run lint passes
-- [x] 5.2 npm run build succeeds
-- [x] 5.3 npm run smoke passes with new /recipes steps
+- [x] 5.1 npm run lint passes — 5c9f375
+- [x] 5.2 npm run build succeeds — 5c9f375
+- [x] 5.3 npm run smoke passes with new /recipes steps — 5c9f375
 
 #### Manual
 
-- [x] 5.4 Full path magic link → terms → feed → recipe → graph + inventories usable
-- [x] 5.5 FR-004 phone-width: graph legible and stage jumps work
-- [x] 5.6 404 vs error distinct; empty tools/skills message where applicable
-- [x] 5.7 Amount toggle still defaults off
+- [x] 5.4 Full path magic link → terms → feed → recipe → graph + inventories usable — 5c9f375
+- [x] 5.5 FR-004 phone-width: graph legible and stage jumps work — 5c9f375
+- [x] 5.6 404 vs error distinct; empty tools/skills message where applicable — 5c9f375
+- [x] 5.7 Amount toggle still defaults off — 5c9f375
