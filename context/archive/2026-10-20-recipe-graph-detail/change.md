@@ -1,10 +1,10 @@
 ---
 change_id: recipe-graph-detail
 title: Recipe graph detail
-status: implemented
+status: archived
 created: 2026-10-20
 updated: 2026-10-21
-archived_at: null
+archived_at: 2026-10-21T18:00:19Z
 ---
 
 ## Notes
