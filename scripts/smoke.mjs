@@ -145,6 +145,38 @@ const steps = [
     { status: 302, location: "/auth/signin" },
   ],
   [
+    "callback rejects empty token_hash",
+    () =>
+      request("/auth/callback", {
+        method: "POST",
+        form: { token_hash: "", type: "magiclink" },
+      }),
+    {
+      status: 302,
+      location:
+        "/auth/signin?error=Missing%20sign-in%20token.%20Request%20a%20new%20magic%20link.",
+    },
+  ],
+  [
+    "feed still gated after empty token_hash",
+    () => request("/feed"),
+    { status: 302, location: "/auth/signin" },
+  ],
+  [
+    "callback rejects garbage token_hash",
+    () =>
+      request("/auth/callback", {
+        method: "POST",
+        form: { token_hash: "not-a-real-token", type: "magiclink" },
+      }),
+    { status: 302, location: "/auth/signin?error=" },
+  ],
+  [
+    "feed still gated after garbage token_hash",
+    () => request("/feed"),
+    { status: 302, location: "/auth/signin" },
+  ],
+  [
     "magic-link request with terms → check-email",
     async () => {
       const actual = await requestMagicLink();
