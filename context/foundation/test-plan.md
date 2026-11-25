@@ -27,7 +27,7 @@ Tests follow three non-negotiable principles for this project:
    research disagree about where the failure lives, research is the
    ground truth.
 
-Hot-spot scope used for likelihood weighting: `src/`, `scripts/`, `supabase/migrations/` (30d scan skipped — insufficient git history; likelihood from PRD/roadmap + interview).
+Hot-spot scope used for likelihood weighting: `src/`, `scripts/`, `supabase/migrations/` (30d scan skipped — insufficient git history; likelihood from PRD/roadmap + interview). For Risk #1, migrations are weak signal; prefer auth pages, `scripts/`, and `supabase/config.toml`.
 
 ## 2. Risk Map
 
@@ -50,7 +50,7 @@ research's job, see §1 principle #3).
 
 | Risk | What would prove protection | Must challenge | Context `/10x-research` must ground | Likely cheapest layer | Anti-pattern to avoid |
 |------|-----------------------------|----------------|--------------------------------------|-----------------------|-----------------------|
-| #1 | Po request OTP (+ ścieżce bez UI skrzynki w CI) callback ustawia sesję i ląduje na gated product; zły redirect/origin → jawna porażka, nie half-login | „Sprawdzenie Inbucket = auth działa”; delivery maila ≠ sesja | OTP request → callback → cookie → redirect; allow-list origin | e2e (lub rozszerzony smoke HTTP) | E2E na UI skrzynki; happy-path bez złego origin |
+| #1 | Happy path: OTP (+ Admin `generateLink`, bez UI skrzynki) → POST callback → gated `/feed`; negatives: empty/garbage `token_hash` → error Location + `/feed` nadal 302 (brak half-login) | „Sprawdzenie Inbucket = auth działa”; delivery maila ≠ sesja | OTP → callback (session door) → cookie → gated; allow-list = Supabase config (`site_url` silent fallback), nie app module | rozszerzony smoke HTTP (Playwright nie wymagany do zamknięcia #1) | E2E na UI skrzynki; assert GoTrue error na bad `redirectTo`; happy-path bez dead-token |
 | #2 | Na znanym seed slug (np. parallel join) widać stages + labeled edges; regresja „sama lista” pada | „200 na detail = graf OK” | SSR detail + kształty seedów (linear vs join) | e2e | Snapshot bez asercji na węzły/krawędzie |
 | #3 | Anon → redirect sign-in; signed+ToS → 200; signed−ToS (np. strip profile) → redirect z `terms_required` — musi być zautomatyzowane w smoke, nie tylko ręczne | „Jest cookie = pełny dostęp” | gate routes + terms check | integration / smoke | Tylko unit middleware bez requestu; happy-path signed+ToS bez kroku signed−ToS |
 | #4 | Dla seedu inventarze matchują kontrakt DTO (ilości, tools, skills; empty = jawny „none”) | „UI list = derive OK” bez niezależnej wyroczni | derive vs DTO vs to, co SSR pokazuje | unit (derive); cienki UI tylko jeśli unit nie złapie | Lustro implementacji derive w teście |
@@ -66,7 +66,7 @@ orchestrator updates Status as artifacts appear on disk.
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|---|---|---|---|---|---|
 | 1 | Critical-path foundation | Runner + ochrona derive (#4) + gate/feed smoke (#3,#5,#6) | #3, #4, #5, #6 | unit, integration/smoke | complete | testing-critical-path-foundation |
-| 2 | Auth session path | Sesja po magic-link/callback bez polegania na UI skrzynki (#1) | #1 | e2e (lub smoke+) | not started | — |
+| 2 | Auth session path | Sesja po magic-link/callback bez polegania na UI skrzynki (#1) | #1 | smoke+ | complete | testing-auth-session-path |
 | 3 | Recipe graph UI | Render grafu na seedach (#2); inventarze w UI tylko jeśli unit nie wystarczy | #2, #4 | e2e | not started | — |
 | 4 | Quality-gates wiring | CI blokuje regresję: unit + smoke/e2e na PR | cross-cutting | gates | not started | — |
 
@@ -79,7 +79,7 @@ The classic test base for this project. AI-native tools (if any) carry a
 |-------|------|---------|-------|
 | unit | node:test | present | Derive inventories (#4); `npm run test:unit`; CI `ci` job. Vitest = optional DX only — **not** required to close Phase 1 risks |
 | integration / smoke | `scripts/smoke.mjs` | present | Auth/gate/feed/detail HTTP; CI już odpala smoke |
-| e2e | Playwright | none yet — see Phase 2–3 | Astro docs: `webServer` + `npm run preview`, baseURL `:4321` |
+| e2e | Playwright | none yet — Phase 3 (graph UI #2) | Risk #1 closed with smoke+ (Phase 2); Playwright when browser UX required |
 | accessibility | none yet | — | nie w tym rolloutcie, chyba że Phase 3 uzasadni |
 | AI-native | none | n/a | nie rekomendowane ponad deterministyczny sygnał |
 
@@ -95,8 +95,8 @@ The classic test base for this project. AI-native tools (if any) carry a
 |------|-------|-----------|---------|
 | lint | local + CI | required | syntactic drift |
 | unit | local + CI | required after §3 Phase 1 | derive / logic regressions (#4) |
-| smoke (integration HTTP) | local + CI | required (already); extend in Phase 1 | gate, feed, auth path (#3,#5,#6) |
-| e2e on critical flows | CI on PR | required after §3 Phase 2–3 | magic-link session (#1), graph UI (#2) |
+| smoke (integration HTTP) | local + CI | required (already); extend in Phase 1–2 | gate, feed, auth session (#1,#3,#5,#6) |
+| e2e on critical flows | CI on PR | required after §3 Phase 3 | graph UI (#2); Risk #1 closed with smoke+, not Playwright |
 | pre-prod smoke | between merge + prod | optional | environment-specific failures |
 
 ## 6. Cookbook Patterns
@@ -119,11 +119,19 @@ the relevant rollout phase ships; before that, the sub-section reads
 - **Anon gate (#5)**: GET gated path → `302` + `Location` toward sign-in. No e2e; no body read required for denial.
 - **Signed+ToS feed (#6)**: after session, GET `/feed` with `readBody: true` → `200` and body includes catalog markers (e.g. `href="/recipes/"`); exclude empty/error headings (`Feed unavailable`, `No recipes yet`). Status alone is not enough.
 - **Signed−ToS (#3)**: after a valid session, strip the profile (Admin) then GET `/feed` → redirect with `terms_required`. Automate this step; do not leave it manual-only.
-- Prefer extending smoke for new gate/feed HTTP assertions over Playwright unless browser session UX is required (§6.4).
+- Prefer extending smoke for new gate/feed/auth-session HTTP assertions over Playwright unless browser UX is required (§6.3 auth session; §6.4 gated pages).
 
-### 6.3 Adding an e2e test
+### 6.3 Adding an e2e test / auth-session smoke+
 
-- TBD — see §3 Phase 2 (auth session) and Phase 3 (recipe graph UI).
+Risk #1 (magic-link session) does **not** require Playwright. Prefer extending `scripts/smoke.mjs` over e2e unless browser UX is the failure surface (e.g. Phase 3 graph UI #2).
+
+- **When (Risk #1)**: prove OTP → callback → gated session without mailbox UI; prove dead tokens do not open product.
+- **Happy path**: OTP request (pending-terms cookie → `/auth/check-email`) + Admin `generateLink` + POST `/auth/callback` with `hashed_token` → 302 `/feed`; signed `/feed` 200 + catalog body markers. Delivery ≠ session — never scrape Inbucket/Mailpit.
+- **Dead-token negatives**: POST `/auth/callback` with empty/missing `token_hash` and with garbage `token_hash` → 302 + error Location (prefix `/auth/signin?error=`); same jar `GET /feed` still 302 `/auth/signin` (no half-login). Place these **before** the happy-path OTP steps on the shared jar.
+- **Do not** assert GoTrue / Admin API error on bad `redirectTo` / `emailRedirectTo` — platform silently falls back to `site_url`. Allow-list lives in Supabase config, not app code.
+- **Never** automate Inbucket/Mailpit UI for session proof.
+- **Playwright**: still none for #1. Introduce later for Phase 3 (recipe graph UI #2) when browser render/UX is required; Astro docs: `webServer` + `npm run preview`, baseURL `:4321`.
+- **Reference**: dead-token + no-mailbox Admin steps in `scripts/smoke.mjs`; CI keeps mailpit for OTP *request* only.
 
 ### 6.4 Adding a test for a new gated page
 
@@ -136,6 +144,7 @@ the relevant rollout phase ships; before that, the sub-section reads
 ### 6.5 Per-rollout-phase notes
 
 - **2026-11-25 — §3 Phase 1 (Critical-path foundation):** shipped `node:test` derive seed-oracle + empty `[]` (`npm run test:unit` in CI); smoke patterns for anon 302, signed+ToS feed body/catalog, and signed−ToS `terms_required`. Vitest not introduced.
+- **2026-11-25 — §3 Phase 2 (Auth session path):** shipped Risk #1 smoke+ — empty/garbage `token_hash` callback negatives (error Location + `/feed` still 302) then OTP + Admin `generateLink` → gated `/feed` without mailbox UI. Playwright not introduced; do not assert API error on bad `redirectTo` (silent `site_url` fallback). Patterns in §6.3.
 
 ## 7. What We Deliberately Don't Test
 

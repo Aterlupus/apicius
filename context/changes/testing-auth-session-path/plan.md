@@ -211,22 +211,22 @@ No database schema migrations. No production data. Smoke continues to use throwa
 
 #### Automated
 
-- [x] 2.1 Smoke still passes OTP request + Admin callback → /feed and signed feed body after Phase 1 negatives
-- [x] 2.2 No Playwright e2e runner introduced for this change
+- [x] 2.1 Smoke still passes OTP request + Admin callback → /feed and signed feed body after Phase 1 negatives — cc3fc12
+- [x] 2.2 No Playwright e2e runner introduced for this change — cc3fc12
 
 #### Manual
 
-- [x] 2.3 Smoke output still shows PASS for magic-link request, Admin callback → /feed, and signed feed body
+- [x] 2.3 Smoke output still shows PASS for magic-link request, Admin callback → /feed, and signed feed body — cc3fc12
 
 ### Phase 3: Test-plan cookbook + guidance sync
 
 #### Automated
 
-- [ ] 3.1 test-plan §6.3 documents auth-session smoke+ patterns (no Phase 2 TBD-only)
-- [ ] 3.2 §2 Risk #1 guidance names extended smoke and dead-token / no half-login proof without requiring Playwright
-- [ ] 3.3 §2 Source column has no new file:line anchors
+- [x] 3.1 test-plan §6.3 documents auth-session smoke+ patterns (no Phase 2 TBD-only)
+- [x] 3.2 §2 Risk #1 guidance names extended smoke and dead-token / no half-login proof without requiring Playwright
+- [x] 3.3 §2 Source column has no new file:line anchors
 
 #### Manual
 
-- [ ] 3.4 §6.3 cookbook is actionable for a new contributor without research.md
-- [ ] 3.5 §7 / Inbucket exclusion remains aligned with delivery ≠ session
+- [x] 3.4 §6.3 cookbook is actionable for a new contributor without research.md
+- [x] 3.5 §7 / Inbucket exclusion remains aligned with delivery ≠ session
