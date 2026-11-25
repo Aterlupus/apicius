@@ -52,10 +52,10 @@ research's job, see §1 principle #3).
 |------|-----------------------------|----------------|--------------------------------------|-----------------------|-----------------------|
 | #1 | Po request OTP (+ ścieżce bez UI skrzynki w CI) callback ustawia sesję i ląduje na gated product; zły redirect/origin → jawna porażka, nie half-login | „Sprawdzenie Inbucket = auth działa”; delivery maila ≠ sesja | OTP request → callback → cookie → redirect; allow-list origin | e2e (lub rozszerzony smoke HTTP) | E2E na UI skrzynki; happy-path bez złego origin |
 | #2 | Na znanym seed slug (np. parallel join) widać stages + labeled edges; regresja „sama lista” pada | „200 na detail = graf OK” | SSR detail + kształty seedów (linear vs join) | e2e | Snapshot bez asercji na węzły/krawędzie |
-| #3 | Anon → redirect sign-in; signed+ToS → 200; sesja bez ToS nie otwiera produktu | „Jest cookie = pełny dostęp” | gate routes + terms check | integration / smoke | Tylko unit middleware bez requestu |
+| #3 | Anon → redirect sign-in; signed+ToS → 200; signed−ToS (np. strip profile) → redirect z `terms_required` — musi być zautomatyzowane w smoke, nie tylko ręczne | „Jest cookie = pełny dostęp” | gate routes + terms check | integration / smoke | Tylko unit middleware bez requestu; happy-path signed+ToS bez kroku signed−ToS |
 | #4 | Dla seedu inventarze matchują kontrakt DTO (ilości, tools, skills; empty = jawny „none”) | „UI list = derive OK” bez niezależnej wyroczni | derive vs DTO vs to, co SSR pokazuje | unit (derive); cienki UI tylko jeśli unit nie złapie | Lustro implementacji derive w teście |
 | #5 | Request bez sesji do `/feed` i `/recipes/…` nie zwraca treści produktu | „RLS w DB wystarczy, middleware nieważny” | gate przed SSR body | integration / smoke | E2E logowania tylko po to, by sprawdzić 302 |
-| #6 | Po sesji `/feed` pokazuje ≥1 seed z linkiem do detail | „Feed 200 = są przepisy” | list recipes + empty/error branches | integration / smoke | E2E całego US-01 tylko pod listę |
+| #6 | Po sesji `/feed` → 200 **oraz** body z markerami katalogu (linki do detail); nie empty/error headings — status sam nie wystarczy | „Feed 200 = są przepisy” | list recipes + empty/error branches | integration / smoke | E2E całego US-01 tylko pod listę; asercja wyłącznie na status bez body/catalog |
 
 ## 3. Phased Rollout
 
@@ -65,7 +65,7 @@ orchestrator updates Status as artifacts appear on disk.
 
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|---|---|---|---|---|---|
-| 1 | Critical-path foundation | Runner + ochrona derive (#4) + gate/feed smoke (#3,#5,#6) | #3, #4, #5, #6 | unit, integration/smoke | implementing | testing-critical-path-foundation |
+| 1 | Critical-path foundation | Runner + ochrona derive (#4) + gate/feed smoke (#3,#5,#6) | #3, #4, #5, #6 | unit, integration/smoke | complete | testing-critical-path-foundation |
 | 2 | Auth session path | Sesja po magic-link/callback bez polegania na UI skrzynki (#1) | #1 | e2e (lub smoke+) | not started | — |
 | 3 | Recipe graph UI | Render grafu na seedach (#2); inventarze w UI tylko jeśli unit nie wystarczy | #2, #4 | e2e | not started | — |
 | 4 | Quality-gates wiring | CI blokuje regresję: unit + smoke/e2e na PR | cross-cutting | gates | not started | — |
@@ -77,7 +77,7 @@ The classic test base for this project. AI-native tools (if any) carry a
 
 | Layer | Tool | Version | Notes |
 |-------|------|---------|-------|
-| unit | node:test (obecnie) → Vitest w Phase 1 | none yet — see Phase 1 | 1 plik derive; brak vitest.config |
+| unit | node:test | present | Derive inventories (#4); `npm run test:unit`; CI `ci` job. Vitest = optional DX only — **not** required to close Phase 1 risks |
 | integration / smoke | `scripts/smoke.mjs` | present | Auth/gate/feed/detail HTTP; CI już odpala smoke |
 | e2e | Playwright | none yet — see Phase 2–3 | Astro docs: `webServer` + `npm run preview`, baseURL `:4321` |
 | accessibility | none yet | — | nie w tym rolloutcie, chyba że Phase 3 uzasadni |
@@ -107,11 +107,19 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.1 Adding a unit test
 
-- TBD — see §3 Phase 1 for derive/inventory regression pattern (#4).
+- **When**: inventory / DTO logic (derive from graph nodes+edges → ingredients, tools, skills). Prefer unit over UI or smoke for pure transforms (#4).
+- **Runner**: `node:test` via `npm run test:unit`. Do not add Vitest just to close Phase 1 risks (optional DX later).
+- **Oracle**: hand-transcribe expected literals from seed/fixtures (labels, amounts, units, notes, positions; tools/skills as explicit sorted unions). Empty inventories = assert `[]` (explicit none). Never call the SUT to build the expected value (no implementation mirror).
+- **CI**: the `ci` job runs `npm run test:unit`; keep that wired when adding cases under the same runner.
+- **Reference**: existing derive inventory suite under `src/lib/services/` (scrambled-eggs seed oracle + empty `[]` case).
 
 ### 6.2 Adding an integration / smoke check
 
-- TBD — see §3 Phase 1 for gate/feed anonymous-denial and signed feed list patterns (#3,#5,#6). Existing entry point today: `npm run smoke` / `scripts/smoke.mjs`.
+- **Entry**: `npm run smoke` → `scripts/smoke.mjs` (live `BASE_URL` + Supabase Admin env for magic-link without mailbox).
+- **Anon gate (#5)**: GET gated path → `302` + `Location` toward sign-in. No e2e; no body read required for denial.
+- **Signed+ToS feed (#6)**: after session, GET `/feed` with `readBody: true` → `200` and body includes catalog markers (e.g. `href="/recipes/"`); exclude empty/error headings (`Feed unavailable`, `No recipes yet`). Status alone is not enough.
+- **Signed−ToS (#3)**: after a valid session, strip the profile (Admin) then GET `/feed` → redirect with `terms_required`. Automate this step; do not leave it manual-only.
+- Prefer extending smoke for new gate/feed HTTP assertions over Playwright unless browser session UX is required (§6.4).
 
 ### 6.3 Adding an e2e test
 
@@ -119,13 +127,15 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.4 Adding a test for a new gated page
 
-- **Test type**: integration/smoke preferred (anon redirect + signed 200).
-- **When to add e2e instead**: only if failure requires full browser session/cookie UX beyond HTTP status.
-- TBD pattern detail — see §3 Phase 1.
+- **Test type**: integration/smoke preferred over e2e for new gated product paths.
+- **Anon**: assert `302` + `Location` (sign-in). Body not required for ungated-denial (#5).
+- **Signed+ToS**: assert `200`; for list/catalog pages also assert body markers / not empty-error copy (#6).
+- **Signed−ToS**: assert redirect with `terms_required` (profile strip or equivalent) — automate in smoke (#3).
+- **When to add e2e instead**: only if failure requires full browser session/cookie UX beyond HTTP status + Location (+ optional body markers).
 
 ### 6.5 Per-rollout-phase notes
 
-(Empty — phases not shipped yet.)
+- **2026-11-25 — §3 Phase 1 (Critical-path foundation):** shipped `node:test` derive seed-oracle + empty `[]` (`npm run test:unit` in CI); smoke patterns for anon 302, signed+ToS feed body/catalog, and signed−ToS `terms_required`. Vitest not introduced.
 
 ## 7. What We Deliberately Don't Test
 

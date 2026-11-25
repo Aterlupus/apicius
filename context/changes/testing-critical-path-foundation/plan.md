@@ -234,23 +234,23 @@ No database schema migrations. Smoke may mutate a throwaway smoke user’s `prof
 
 #### Automated
 
-- [x] 2.1 npm run test:unit passes including seed-oracle and empty [] cases
-- [x] 2.2 CI ci job runs npm run test:unit
-- [x] 2.3 No vitest dependency or vitest.config introduced
+- [x] 2.1 npm run test:unit passes including seed-oracle and empty [] cases — 32eae70
+- [x] 2.2 CI ci job runs npm run test:unit — 32eae70
+- [x] 2.3 No vitest dependency or vitest.config introduced — 32eae70
 
 #### Manual
 
-- [x] 2.4 Seed oracle literals spot-checked against supabase/seed.sql scrambled-eggs
+- [x] 2.4 Seed oracle literals spot-checked against supabase/seed.sql scrambled-eggs — 32eae70
 
 ### Phase 3: Test-plan cookbook + guidance sync
 
 #### Automated
 
-- [ ] 3.1 test-plan §6.1 and §6.2 document shipped unit and smoke patterns (no Phase 1 TBD)
-- [ ] 3.2 §4 does not mandate Vitest for Phase 1 closure
-- [ ] 3.3 §2 Risk Response Guidance for #3 and #6 reflects signed−ToS and feed body/catalog
+- [x] 3.1 test-plan §6.1 and §6.2 document shipped unit and smoke patterns (no Phase 1 TBD)
+- [x] 3.2 §4 does not mandate Vitest for Phase 1 closure
+- [x] 3.3 §2 Risk Response Guidance for #3 and #6 reflects signed−ToS and feed body/catalog
 
 #### Manual
 
-- [ ] 3.4 §6 cookbook is actionable for a new contributor without research.md
-- [ ] 3.5 §2 Source column has no new file:line anchors
+- [x] 3.4 §6 cookbook is actionable for a new contributor without research.md
+- [x] 3.5 §2 Source column has no new file:line anchors
