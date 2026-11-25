@@ -72,6 +72,112 @@ const fixtureEdges: RecipeEdge[] = [
   },
 ];
 
+/** Hand-transcribed from `supabase/seed.sql` scrambled-eggs (synthetic ids). */
+const scrambledEggsNodes: RecipeNode[] = [
+  {
+    id: 101,
+    type: "ingredient",
+    label: "Eggs",
+    amount: 3,
+    unit: "pcs",
+    note: "Room temperature if possible",
+    position: 0,
+  },
+  {
+    id: 102,
+    type: "ingredient",
+    label: "Butter",
+    amount: 15,
+    unit: "g",
+    note: null,
+    position: 1,
+  },
+  {
+    id: 103,
+    type: "ingredient",
+    label: "Salt",
+    amount: 1,
+    unit: "pinch",
+    note: null,
+    position: 2,
+  },
+  {
+    id: 104,
+    type: "stage",
+    label: "Whisked eggs",
+    amount: null,
+    unit: null,
+    note: null,
+    position: 3,
+  },
+  {
+    id: 105,
+    type: "stage",
+    label: "Cooked eggs",
+    amount: null,
+    unit: null,
+    note: "Soft curds, slightly glossy",
+    position: 4,
+  },
+  {
+    id: 106,
+    type: "stage",
+    label: "Plated eggs",
+    amount: null,
+    unit: null,
+    note: null,
+    position: 5,
+  },
+];
+
+const scrambledEggsEdges: RecipeEdge[] = [
+  {
+    id: 201,
+    fromNodeId: 101,
+    toNodeId: 104,
+    label: "Crack and whisk",
+    tools: ["bowl", "whisk"],
+    skills: ["whisk"],
+    position: 0,
+  },
+  {
+    id: 202,
+    fromNodeId: 102,
+    toNodeId: 105,
+    label: "Melt in pan",
+    tools: ["nonstick pan"],
+    skills: [],
+    position: 1,
+  },
+  {
+    id: 203,
+    fromNodeId: 103,
+    toNodeId: 104,
+    label: "Season",
+    tools: [],
+    skills: [],
+    position: 2,
+  },
+  {
+    id: 204,
+    fromNodeId: 104,
+    toNodeId: 105,
+    label: "Soft scramble",
+    tools: ["spatula"],
+    skills: ["scramble"],
+    position: 3,
+  },
+  {
+    id: 205,
+    fromNodeId: 105,
+    toNodeId: 106,
+    label: "Plate",
+    tools: ["plate"],
+    skills: [],
+    position: 4,
+  },
+];
+
 void describe("deriveInventories", () => {
   void test("excludes stage nodes from ingredients and preserves position order", () => {
     const { ingredients } = deriveInventories(fixtureNodes, fixtureEdges);
@@ -157,5 +263,38 @@ void describe("deriveInventories", () => {
       tools: [],
       skills: [],
     });
+  });
+
+  void test("scrambled-eggs seed shape matches independent inventory oracle", () => {
+    const { ingredients, tools, skills } = deriveInventories(scrambledEggsNodes, scrambledEggsEdges);
+
+    assert.deepEqual(ingredients, [
+      {
+        id: 101,
+        label: "Eggs",
+        amount: 3,
+        unit: "pcs",
+        note: "Room temperature if possible",
+        position: 0,
+      },
+      {
+        id: 102,
+        label: "Butter",
+        amount: 15,
+        unit: "g",
+        note: null,
+        position: 1,
+      },
+      {
+        id: 103,
+        label: "Salt",
+        amount: 1,
+        unit: "pinch",
+        note: null,
+        position: 2,
+      },
+    ]);
+    assert.deepEqual(tools, ["bowl", "nonstick pan", "plate", "spatula", "whisk"]);
+    assert.deepEqual(skills, ["scramble", "whisk"]);
   });
 });

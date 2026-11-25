@@ -223,24 +223,24 @@ No database schema migrations. Smoke may mutate a throwaway smoke user’s `prof
 
 #### Automated
 
-- [x] 1.1 BASE_URL smoke passes with anon gate, signed feed body catalog, terms_required after profile strip, and existing auth steps
-- [x] 1.2 No Playwright or Vitest dependency added in Phase 1
+- [x] 1.1 BASE_URL smoke passes with anon gate, signed feed body catalog, terms_required after profile strip, and existing auth steps — 682e6a8
+- [x] 1.2 No Playwright or Vitest dependency added in Phase 1 — 682e6a8
 
 #### Manual
 
-- [x] 1.3 Smoke console shows PASS for new #6 and #3 steps with expected status/Location
+- [x] 1.3 Smoke console shows PASS for new #6 and #3 steps with expected status/Location — 682e6a8
 
 ### Phase 2: Derive seed-oracle + CI unit
 
 #### Automated
 
-- [ ] 2.1 npm run test:unit passes including seed-oracle and empty [] cases
-- [ ] 2.2 CI ci job runs npm run test:unit
-- [ ] 2.3 No vitest dependency or vitest.config introduced
+- [x] 2.1 npm run test:unit passes including seed-oracle and empty [] cases
+- [x] 2.2 CI ci job runs npm run test:unit
+- [x] 2.3 No vitest dependency or vitest.config introduced
 
 #### Manual
 
-- [ ] 2.4 Seed oracle literals spot-checked against supabase/seed.sql scrambled-eggs
+- [x] 2.4 Seed oracle literals spot-checked against supabase/seed.sql scrambled-eggs
 
 ### Phase 3: Test-plan cookbook + guidance sync
 
