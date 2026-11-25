@@ -1,7 +1,7 @@
 ---
 change_id: testing-critical-path-foundation
 title: Critical-path test foundation for gate, derive, and feed
-status: implementing
+status: implemented
 created: 2026-11-25
 updated: 2026-11-25
 archived_at: null

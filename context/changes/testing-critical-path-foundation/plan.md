@@ -246,11 +246,11 @@ No database schema migrations. Smoke may mutate a throwaway smoke user’s `prof
 
 #### Automated
 
-- [x] 3.1 test-plan §6.1 and §6.2 document shipped unit and smoke patterns (no Phase 1 TBD)
-- [x] 3.2 §4 does not mandate Vitest for Phase 1 closure
-- [x] 3.3 §2 Risk Response Guidance for #3 and #6 reflects signed−ToS and feed body/catalog
+- [x] 3.1 test-plan §6.1 and §6.2 document shipped unit and smoke patterns (no Phase 1 TBD) — 676b22c
+- [x] 3.2 §4 does not mandate Vitest for Phase 1 closure — 676b22c
+- [x] 3.3 §2 Risk Response Guidance for #3 and #6 reflects signed−ToS and feed body/catalog — 676b22c
 
 #### Manual
 
-- [x] 3.4 §6 cookbook is actionable for a new contributor without research.md
-- [x] 3.5 §2 Source column has no new file:line anchors
+- [x] 3.4 §6 cookbook is actionable for a new contributor without research.md — 676b22c
+- [x] 3.5 §2 Source column has no new file:line anchors — 676b22c
