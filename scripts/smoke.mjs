@@ -12,6 +12,8 @@ import { createClient } from "@supabase/supabase-js";
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const email = `smoke-${Date.now()}@example.com`;
 const jar = new Map();
+/** @type {string | null} */
+let smokeUserId = null;
 
 const supabaseUrl = process.env.SUPABASE_URL ?? process.env.API_URL;
 const supabaseSecret = process.env.SUPABASE_SECRET_KEY ?? process.env.SERVICE_ROLE_KEY ?? process.env.SECRET_KEY;
@@ -55,7 +57,7 @@ function locationPath(location) {
   }
 }
 
-async function request(path, { method = "GET", form } = {}) {
+async function request(path, { method = "GET", form, readBody = false } = {}) {
   const response = await fetch(BASE_URL + path, {
     method,
     redirect: "manual",
@@ -70,6 +72,7 @@ async function request(path, { method = "GET", form } = {}) {
   return {
     status: response.status,
     location: locationPath(response.headers.get("location") ?? ""),
+    ...(readBody ? { body: await response.text() } : {}),
   };
 }
 
@@ -78,6 +81,13 @@ async function requestMagicLink() {
     method: "POST",
     form: { email, terms: "on" },
   });
+}
+
+async function resolveUserIdFromEmail() {
+  const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+  if (error) return { id: null, error: error.message };
+  const match = data?.users?.find((u) => u.email === email);
+  return { id: match?.id ?? null, error: match ? null : `no auth user for ${email}` };
 }
 
 async function completeMagicLinkViaAdmin() {
@@ -96,10 +106,33 @@ async function completeMagicLinkViaAdmin() {
     return { status: 0, location: "", error: "generateLink response missing properties.hashed_token" };
   }
 
+  smokeUserId = data?.user?.id ?? null;
+  if (!smokeUserId) {
+    const lookup = await resolveUserIdFromEmail();
+    if (!lookup.id) {
+      return { status: 0, location: "", error: lookup.error ?? "could not resolve smoke user id" };
+    }
+    smokeUserId = lookup.id;
+  }
+
   return request("/auth/callback", {
     method: "POST",
     form: { token_hash: hashedToken, type: "magiclink" },
   });
+}
+
+/** Delete profiles row so session cookies remain but ToS gate fails. */
+async function stripProfileThenGetFeed() {
+  if (!smokeUserId) {
+    return { status: 0, location: "", error: "smoke user id missing for profile strip" };
+  }
+
+  const { error } = await admin.from("profiles").delete().eq("user_id", smokeUserId);
+  if (error) {
+    return { status: 0, location: "", error: `profile delete failed: ${error.message}` };
+  }
+
+  return request("/feed");
 }
 
 const steps = [
@@ -123,26 +156,67 @@ const steps = [
     { status: 302, location: "/auth/check-email" },
   ],
   ["admin generateLink + callback completes session", completeMagicLinkViaAdmin, { status: 302, location: "/feed" }],
-  ["feed renders for signed-in user", () => request("/feed"), { status: 200 }],
+  [
+    "feed renders for signed-in user",
+    () => request("/feed", { readBody: true }),
+    {
+      status: 200,
+      bodyIncludes: ['href="/recipes/'],
+      bodyExcludes: ["Feed unavailable", "No recipes yet"],
+    },
+  ],
   ["recipe detail renders for signed-in user", () => request("/recipes/scrambled-eggs"), { status: 200 }],
   ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
+  [
+    "feed requires terms when profile stripped",
+    stripProfileThenGetFeed,
+    { status: 302, location: "/auth/signin?error=terms_required" },
+  ],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   ["feed redirects after signout", () => request("/feed"), { status: 302, location: "/auth/signin" }],
 ];
 
+function bodyMatches(actual, expected) {
+  if (expected.bodyIncludes) {
+    if (typeof actual.body !== "string") return false;
+    if (!expected.bodyIncludes.every((s) => actual.body.includes(s))) return false;
+  }
+  if (expected.bodyExcludes) {
+    if (typeof actual.body !== "string") return false;
+    if (!expected.bodyExcludes.every((s) => !actual.body.includes(s))) return false;
+  }
+  return true;
+}
+
+function bodyFailDetail(actual, expected) {
+  if (typeof actual.body !== "string") return " (body not read)";
+  const parts = [];
+  if (expected.bodyIncludes) {
+    const missing = expected.bodyIncludes.filter((s) => !actual.body.includes(s));
+    if (missing.length) parts.push(`missing ${missing.map((s) => JSON.stringify(s)).join(", ")}`);
+  }
+  if (expected.bodyExcludes) {
+    const present = expected.bodyExcludes.filter((s) => actual.body.includes(s));
+    if (present.length) parts.push(`forbidden ${present.map((s) => JSON.stringify(s)).join(", ")}`);
+  }
+  return parts.length ? ` (${parts.join("; ")})` : "";
+}
+
 let failed = 0;
 for (const [name, run, expected] of steps) {
   const actual = await run();
   if (actual.error) {
-    console.log(`FAIL  ${name}  -> generateLink/callback error: ${actual.error}`);
+    console.log(`FAIL  ${name}  -> error: ${actual.error}`);
     failed++;
     continue;
   }
-  const ok =
-    actual.status === expected.status &&
-    (expected.location === undefined || actual.location.startsWith(expected.location));
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
+  const statusOk = actual.status === expected.status;
+  const locationOk = expected.location === undefined || actual.location.startsWith(expected.location);
+  const bodyOk = bodyMatches(actual, expected);
+  const ok = statusOk && locationOk && bodyOk;
+  const detail = `${actual.status} ${actual.location}${ok || bodyOk ? "" : bodyFailDetail(actual, expected)}`;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${detail}`);
   if (!ok) {
     failed++;
     console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
