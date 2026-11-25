@@ -200,23 +200,23 @@ No database schema migrations. No production data. Smoke continues to use throwa
 
 #### Automated
 
-- [x] 1.1 BASE_URL smoke passes with empty-token and garbage-token callback steps (error Location + /feed still 302) and all existing steps
-- [x] 1.2 No Playwright or e2e runner dependency added
+- [x] 1.1 BASE_URL smoke passes with empty-token and garbage-token callback steps (error Location + /feed still 302) and all existing steps — 59ae54d
+- [x] 1.2 No Playwright or e2e runner dependency added — 59ae54d
 
 #### Manual
 
-- [x] 1.3 Smoke console shows PASS for new dead-token steps with expected 302 Locations; happy-path steps still PASS
+- [x] 1.3 Smoke console shows PASS for new dead-token steps with expected 302 Locations; happy-path steps still PASS — 59ae54d
 
 ### Phase 2: Happy-path regression guard
 
 #### Automated
 
-- [ ] 2.1 Smoke still passes OTP request + Admin callback → /feed and signed feed body after Phase 1 negatives
-- [ ] 2.2 No Playwright e2e runner introduced for this change
+- [x] 2.1 Smoke still passes OTP request + Admin callback → /feed and signed feed body after Phase 1 negatives
+- [x] 2.2 No Playwright e2e runner introduced for this change
 
 #### Manual
 
-- [ ] 2.3 Smoke output still shows PASS for magic-link request, Admin callback → /feed, and signed feed body
+- [x] 2.3 Smoke output still shows PASS for magic-link request, Admin callback → /feed, and signed feed body
 
 ### Phase 3: Test-plan cookbook + guidance sync
 

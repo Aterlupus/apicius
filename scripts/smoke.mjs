@@ -1,6 +1,11 @@
 // Smoke test: proves the built app, the Cloudflare adapter, and the Supabase
 // magic-link + terms auth flow still work together (callback lands on /feed).
 //
+// Dead-token callback negatives run first (explicit failure, no gated session).
+// Risk #1 happy path then proves session without mailbox UI: OTP request
+// (pending_terms_version) → Admin generateLink + POST /auth/callback → /feed
+// with catalog body. Delivery ≠ session — never scrape Inbucket/Mailpit.
+//
 // Requires a live server and Admin credentials for generateLink (no mailbox):
 //   SUPABASE_URL + SUPABASE_SECRET_KEY
 // Fallbacks match `supabase status -o env`: API_URL, SERVICE_ROLE_KEY, SECRET_KEY.
@@ -176,8 +181,9 @@ const steps = [
     () => request("/feed"),
     { status: 302, location: "/auth/signin" },
   ],
+  // Risk #1 happy path: session via Admin token (CI without mailbox), not email delivery.
   [
-    "magic-link request with terms → check-email",
+    "magic-link request with terms → check-email (pending_terms)",
     async () => {
       const actual = await requestMagicLink();
       if (!jar.has("pending_terms_version")) {
@@ -187,9 +193,13 @@ const steps = [
     },
     { status: 302, location: "/auth/check-email" },
   ],
-  ["admin generateLink + callback completes session", completeMagicLinkViaAdmin, { status: 302, location: "/feed" }],
   [
-    "feed renders for signed-in user",
+    "admin generateLink + callback → /feed (session, no mailbox)",
+    completeMagicLinkViaAdmin,
+    { status: 302, location: "/feed" },
+  ],
+  [
+    "signed feed 200 with catalog markers",
     () => request("/feed", { readBody: true }),
     {
       status: 200,
