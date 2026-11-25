@@ -222,11 +222,11 @@ No database schema migrations. No production data. Smoke continues to use throwa
 
 #### Automated
 
-- [x] 3.1 test-plan §6.3 documents auth-session smoke+ patterns (no Phase 2 TBD-only)
-- [x] 3.2 §2 Risk #1 guidance names extended smoke and dead-token / no half-login proof without requiring Playwright
-- [x] 3.3 §2 Source column has no new file:line anchors
+- [x] 3.1 test-plan §6.3 documents auth-session smoke+ patterns (no Phase 2 TBD-only) — a632d08
+- [x] 3.2 §2 Risk #1 guidance names extended smoke and dead-token / no half-login proof without requiring Playwright — a632d08
+- [x] 3.3 §2 Source column has no new file:line anchors — a632d08
 
 #### Manual
 
-- [x] 3.4 §6.3 cookbook is actionable for a new contributor without research.md
-- [x] 3.5 §7 / Inbucket exclusion remains aligned with delivery ≠ session
+- [x] 3.4 §6.3 cookbook is actionable for a new contributor without research.md — a632d08
+- [x] 3.5 §7 / Inbucket exclusion remains aligned with delivery ≠ session — a632d08

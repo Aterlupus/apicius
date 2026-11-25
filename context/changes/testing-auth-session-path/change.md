@@ -1,7 +1,7 @@
 ---
 change_id: testing-auth-session-path
 title: Auth session path tests for magic-link without mailbox UI
-status: implementing
+status: implemented
 created: 2026-11-25
 updated: 2026-11-25
 archived_at: null
