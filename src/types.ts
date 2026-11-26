@@ -44,3 +44,31 @@ export interface RecipeDetail extends RecipeSummary {
   tools: string[];
   skills: string[];
 }
+
+/** Owner-scoped pantry row; label is free-text display text. */
+export interface PantryItem {
+  id: number;
+  userId: string;
+  label: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Pure match result for pantry labels vs one recipe's ingredient labels. */
+export interface PantryMatchResult {
+  missingLabels: string[];
+  matchedCount: number;
+  recipeIngredientCount: number;
+  missingCount: number;
+  coverage: number;
+}
+
+/**
+ * Feed card when pantry is non-empty: summary plus soft-sort/match fields.
+ * Empty pantry keeps plain `RecipeSummary[]` (no match enrichment).
+ */
+export interface RecipeFeedCard extends RecipeSummary {
+  missingLabels: string[];
+  missingCount: number;
+  coverage: number;
+}
