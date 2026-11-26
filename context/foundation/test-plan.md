@@ -67,7 +67,7 @@ orchestrator updates Status as artifacts appear on disk.
 |---|---|---|---|---|---|---|
 | 1 | Critical-path foundation | Runner + ochrona derive (#4) + gate/feed smoke (#3,#5,#6) | #3, #4, #5, #6 | unit, integration/smoke | complete | testing-critical-path-foundation |
 | 2 | Auth session path | Sesja po magic-link/callback bez polegania na UI skrzynki (#1) | #1 | smoke+ | complete | testing-auth-session-path |
-| 3 | Recipe graph UI | Render grafu na seedach (#2); inventarze w UI tylko jeśli unit nie wystarczy | #2, #4 | smoke+ | planned | testing-recipe-graph-ui |
+| 3 | Recipe graph UI | Render grafu na seedach (#2); inventarze w UI tylko jeśli unit nie wystarczy | #2, #4 | smoke+ | complete | testing-recipe-graph-ui |
 | 4 | Quality-gates wiring | CI blokuje regresję: unit + smoke/e2e na PR | cross-cutting | gates | not started | — |
 
 ## 4. Stack
