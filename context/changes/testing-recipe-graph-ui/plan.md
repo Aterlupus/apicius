@@ -173,22 +173,22 @@ No database schema migrations. Relies on existing seed data in environments that
 
 #### Automated
 
-- [x] 1.1 BASE_URL smoke passes with weeknight-pasta body step (graph + inventory markers) and all existing steps
-- [x] 1.2 No Playwright or e2e runner dependency added
+- [x] 1.1 BASE_URL smoke passes with weeknight-pasta body step (graph + inventory markers) and all existing steps — c388429
+- [x] 1.2 No Playwright or e2e runner dependency added — c388429
 
 #### Manual
 
-- [x] 1.3 Smoke console shows PASS for weeknight-pasta body step; asserted strings match seed.sql by eye
+- [x] 1.3 Smoke console shows PASS for weeknight-pasta body step; asserted strings match seed.sql by eye — c388429
 
 ### Phase 2: Test-plan cookbook + guidance sync
 
 #### Automated
 
-- [ ] 2.1 test-plan §6 documents parallel-join smoke+ body markers (no Phase-3-must-Playwright for #2)
-- [ ] 2.2 §2 Risk #2 cheapest layer names smoke+ / extended smoke, not e2e-as-required
-- [ ] 2.3 §2 Source column has no new file:line anchors
+- [x] 2.1 test-plan §6 documents parallel-join smoke+ body markers (no Phase-3-must-Playwright for #2)
+- [x] 2.2 §2 Risk #2 cheapest layer names smoke+ / extended smoke, not e2e-as-required
+- [x] 2.3 §2 Source column has no new file:line anchors
 
 #### Manual
 
-- [ ] 2.4 §6 cookbook is actionable for a new contributor without research.md
-- [ ] 2.5 “200 on detail = graph OK” remains challenged in guidance
+- [x] 2.4 §6 cookbook is actionable for a new contributor without research.md
+- [x] 2.5 “200 on detail = graph OK” remains challenged in guidance

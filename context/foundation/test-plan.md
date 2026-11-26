@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-11-25
+> Last updated: 2026-11-26
 
 ## 1. Strategy
 
@@ -27,7 +27,7 @@ Tests follow three non-negotiable principles for this project:
    research disagree about where the failure lives, research is the
    ground truth.
 
-Hot-spot scope used for likelihood weighting: `src/`, `scripts/`, `supabase/migrations/` (30d scan skipped — insufficient git history; likelihood from PRD/roadmap + interview). For Risk #1, migrations are weak signal; prefer auth pages, `scripts/`, and `supabase/config.toml`.
+Hot-spot scope used for likelihood weighting: `src/`, `scripts/`, `supabase/migrations/` (30d scan skipped — insufficient git history; likelihood from PRD/roadmap + interview). For Risk #1, migrations are weak signal; prefer auth pages, `scripts/`, and `supabase/config.toml`. For Risks #2/#4, `scripts/` and `migrations/` are weak failure-home signal (harness / schema only) — real homes are SSR detail + seed topology; do not invent Source file anchors.
 
 ## 2. Risk Map
 
@@ -51,9 +51,9 @@ research's job, see §1 principle #3).
 | Risk | What would prove protection | Must challenge | Context `/10x-research` must ground | Likely cheapest layer | Anti-pattern to avoid |
 |------|-----------------------------|----------------|--------------------------------------|-----------------------|-----------------------|
 | #1 | Happy path: OTP (+ Admin `generateLink`, bez UI skrzynki) → POST callback → gated `/feed`; negatives: empty/garbage `token_hash` → error Location + `/feed` nadal 302 (brak half-login) | „Sprawdzenie Inbucket = auth działa”; delivery maila ≠ sesja | OTP → callback (session door) → cookie → gated; allow-list = Supabase config (`site_url` silent fallback), nie app module | rozszerzony smoke HTTP (Playwright nie wymagany do zamknięcia #1) | E2E na UI skrzynki; assert GoTrue error na bad `redirectTo`; happy-path bez dead-token |
-| #2 | Na znanym seed slug (np. parallel join) widać stages + labeled edges; regresja „sama lista” pada | „200 na detail = graf OK” | SSR detail + kształty seedów (linear vs join) | e2e | Snapshot bez asercji na węzły/krawędzie |
+| #2 | Na znanym seed slug (np. parallel join) widać stages + labeled edges + join markers; regresja „sama lista” pada | „200 na detail = graf OK” | SSR detail + kształty seedów (linear vs join) | smoke+ / rozszerzony smoke HTTP (Playwright nie wymagany gdy markery są widoczne w SSR) | Snapshot bez asercji na węzły/krawędzie |
 | #3 | Anon → redirect sign-in; signed+ToS → 200; signed−ToS (np. strip profile) → redirect z `terms_required` — musi być zautomatyzowane w smoke, nie tylko ręczne | „Jest cookie = pełny dostęp” | gate routes + terms check | integration / smoke | Tylko unit middleware bez requestu; happy-path signed+ToS bez kroku signed−ToS |
-| #4 | Dla seedu inventarze matchują kontrakt DTO (ilości, tools, skills; empty = jawny „none”) | „UI list = derive OK” bez niezależnej wyroczni | derive vs DTO vs to, co SSR pokazuje | unit (derive); cienki UI tylko jeśli unit nie złapie | Lustro implementacji derive w teście |
+| #4 | Dla seedu inventarze matchują kontrakt DTO (ilości, tools, skills; empty = jawny „none”); cienki smoke/UI wire gdy unit nie złapie SSR | „UI list = derive OK” bez niezależnej wyroczni | derive vs DTO vs to, co SSR pokazuje | unit (derive); cienki smoke/UI wire gdy unit nie złapie SSR | Lustro implementacji derive w teście |
 | #5 | Request bez sesji do `/feed` i `/recipes/…` nie zwraca treści produktu | „RLS w DB wystarczy, middleware nieważny” | gate przed SSR body | integration / smoke | E2E logowania tylko po to, by sprawdzić 302 |
 | #6 | Po sesji `/feed` → 200 **oraz** body z markerami katalogu (linki do detail); nie empty/error headings — status sam nie wystarczy | „Feed 200 = są przepisy” | list recipes + empty/error branches | integration / smoke | E2E całego US-01 tylko pod listę; asercja wyłącznie na status bez body/catalog |
 
@@ -79,8 +79,8 @@ The classic test base for this project. AI-native tools (if any) carry a
 |-------|------|---------|-------|
 | unit | node:test | present | Derive inventories (#4); `npm run test:unit`; CI `ci` job. Vitest = optional DX only — **not** required to close Phase 1 risks |
 | integration / smoke | `scripts/smoke.mjs` | present | Auth/gate/feed/detail HTTP; CI już odpala smoke |
-| e2e | Playwright | none yet — Phase 3 (graph UI #2) | Risk #1 closed with smoke+ (Phase 2); Playwright when browser UX required |
-| accessibility | none yet | — | nie w tym rolloutcie, chyba że Phase 3 uzasadni |
+| e2e | Playwright | none yet | Risk #1/#2 closed with smoke+ (Phase 2–3); Playwright only if a later phase needs client-only browser UX |
+| accessibility | none yet | — | nie w tym rolloutcie; re-evaluate if a later phase requires a11y tree proof |
 | AI-native | none | n/a | nie rekomendowane ponad deterministyczny sygnał |
 
 **Stack grounding tools (current session):**
@@ -95,8 +95,8 @@ The classic test base for this project. AI-native tools (if any) carry a
 |------|-------|-----------|---------|
 | lint | local + CI | required | syntactic drift |
 | unit | local + CI | required after §3 Phase 1 | derive / logic regressions (#4) |
-| smoke (integration HTTP) | local + CI | required (already); extend in Phase 1–2 | gate, feed, auth session (#1,#3,#5,#6) |
-| e2e on critical flows | CI on PR | required after §3 Phase 3 | graph UI (#2); Risk #1 closed with smoke+, not Playwright |
+| smoke (integration HTTP) | local + CI | required (already); extend in Phase 1–3 | gate, feed, auth session, graph detail body (#1,#2,#3,#5,#6); thin #4 wire when needed |
+| e2e on critical flows | CI on PR | optional until a phase adds real browser UX | graph #2 closed by smoke+ body markers (Phase 3); Playwright not required for SSR-visible stages/edges/joins |
 | pre-prod smoke | between merge + prod | optional | environment-specific failures |
 
 ## 6. Cookbook Patterns
@@ -119,32 +119,36 @@ the relevant rollout phase ships; before that, the sub-section reads
 - **Anon gate (#5)**: GET gated path → `302` + `Location` toward sign-in. No e2e; no body read required for denial.
 - **Signed+ToS feed (#6)**: after session, GET `/feed` with `readBody: true` → `200` and body includes catalog markers (e.g. `href="/recipes/"`); exclude empty/error headings (`Feed unavailable`, `No recipes yet`). Status alone is not enough.
 - **Signed−ToS (#3)**: after a valid session, strip the profile (Admin) then GET `/feed` → redirect with `terms_required`. Automate this step; do not leave it manual-only.
-- Prefer extending smoke for new gate/feed/auth-session HTTP assertions over Playwright unless browser UX is required (§6.3 auth session; §6.4 gated pages).
+- Prefer extending smoke for new gate/feed/auth-session/graph-detail HTTP assertions (incl. SSR body markers) over Playwright unless client-only browser UX is required (§6.3; §6.4).
 
-### 6.3 Adding an e2e test / auth-session smoke+
+### 6.3 Adding an e2e test / auth-session smoke+ / graph-detail smoke+
 
-Risk #1 (magic-link session) does **not** require Playwright. Prefer extending `scripts/smoke.mjs` over e2e unless browser UX is the failure surface (e.g. Phase 3 graph UI #2).
+Risk #1 (magic-link session) and Risk #2 (recipe graph on detail) do **not** require Playwright when the evidence is SSR-visible HTTP body markers. Prefer extending `scripts/smoke.mjs` over e2e unless client-only browser UX is the failure surface.
 
 - **When (Risk #1)**: prove OTP → callback → gated session without mailbox UI; prove dead tokens do not open product.
-- **Happy path**: OTP request (pending-terms cookie → `/auth/check-email`) + Admin `generateLink` + POST `/auth/callback` with `hashed_token` → 302 `/feed`; signed `/feed` 200 + catalog body markers. Delivery ≠ session — never scrape Inbucket/Mailpit.
+- **Happy path (auth)**: OTP request (pending-terms cookie → `/auth/check-email`) + Admin `generateLink` + POST `/auth/callback` with `hashed_token` → 302 `/feed`; signed `/feed` 200 + catalog body markers. Delivery ≠ session — never scrape Inbucket/Mailpit.
 - **Dead-token negatives**: POST `/auth/callback` with empty/missing `token_hash` and with garbage `token_hash` → 302 + error Location (prefix `/auth/signin?error=`); same jar `GET /feed` still 302 `/auth/signin` (no half-login). Place these **before** the happy-path OTP steps on the shared jar.
 - **Do not** assert GoTrue / Admin API error on bad `redirectTo` / `emailRedirectTo` — platform silently falls back to `site_url`. Allow-list lives in Supabase config, not app code.
 - **Never** automate Inbucket/Mailpit UI for session proof.
-- **Playwright**: still none for #1. Introduce later for Phase 3 (recipe graph UI #2) when browser render/UX is required; Astro docs: `webServer` + `npm run preview`, baseURL `:4321`.
-- **Reference**: dead-token + no-mailbox Admin steps in `scripts/smoke.mjs`; CI keeps mailpit for OTP *request* only.
+- **When (Risk #2)**: prove parallel-join graph render on a known seed — stages + labeled edges + join markers — not status alone.
+- **Graph detail smoke+ (#2)**: signed `GET /recipes/<parallel-join-slug>` with `readBody: true` → `200` and body includes stage labels, labeled join edges, and join markers (`data-parallel-join`, `data-join-cue`). Challenge „200 na detail = graf OK” — status without node/edge asserts is insufficient. Prefer `weeknight-pasta` (parallel stage→stage join); do **not** use `scrambled-eggs` as the join oracle (linear / ingredient multi-in — excluded from parallel-join). Avoid snapshot without node/edge asserts.
+- **Inventory SSR wire (#4, thin)**: on the same signed detail body, assert inventory labels / „None required” against a **hand** seed oracle — never call `deriveInventories` (or any SUT) inside the smoke to build expected values. Unit remains primary for derive math; this smoke only closes SSR wiring unit cannot catch.
+- **Playwright**: still none for #1/#2 when markers are SSR HTML. Introduce only if a later phase needs client-only UX (e.g. amount toggle); Astro docs: `webServer` + `npm run preview`, baseURL `:4321`.
+- **Reference**: dead-token + no-mailbox Admin steps and weeknight-pasta graph/inventory body asserts in `scripts/smoke.mjs`; CI keeps mailpit for OTP *request* only.
 
 ### 6.4 Adding a test for a new gated page
 
-- **Test type**: integration/smoke preferred over e2e for new gated product paths.
+- **Test type**: integration/smoke preferred over e2e for new gated product paths (including recipe detail).
 - **Anon**: assert `302` + `Location` (sign-in). Body not required for ungated-denial (#5).
-- **Signed+ToS**: assert `200`; for list/catalog pages also assert body markers / not empty-error copy (#6).
+- **Signed+ToS**: assert `200`; for list/catalog pages also assert body markers / not empty-error copy (#6). For recipe **detail** graph (#2), also assert stages + labeled edges + join markers on a parallel-join seed (`readBody: true`) — see §6.3; status alone is not enough.
 - **Signed−ToS**: assert redirect with `terms_required` (profile strip or equivalent) — automate in smoke (#3).
-- **When to add e2e instead**: only if failure requires full browser session/cookie UX beyond HTTP status + Location (+ optional body markers).
+- **When to add e2e instead**: only if failure requires full browser session/cookie UX or client-only interaction beyond HTTP status + Location + SSR body markers.
 
 ### 6.5 Per-rollout-phase notes
 
 - **2026-11-25 — §3 Phase 1 (Critical-path foundation):** shipped `node:test` derive seed-oracle + empty `[]` (`npm run test:unit` in CI); smoke patterns for anon 302, signed+ToS feed body/catalog, and signed−ToS `terms_required`. Vitest not introduced.
 - **2026-11-25 — §3 Phase 2 (Auth session path):** shipped Risk #1 smoke+ — empty/garbage `token_hash` callback negatives (error Location + `/feed` still 302) then OTP + Admin `generateLink` → gated `/feed` without mailbox UI. Playwright not introduced; do not assert API error on bad `redirectTo` (silent `site_url` fallback). Patterns in §6.3.
+- **2026-11-26 — §3 Phase 3 (Recipe graph UI):** shipped Risk #2/#4 smoke+ patterns without Playwright — signed `GET /recipes/weeknight-pasta` with `readBody: true` asserts stages, labeled join edges, `data-parallel-join` / `data-join-cue`, plus hand-oracle inventory body markers (no derive-in-test). Playwright remains deferred unless client-only UX is in scope. Patterns in §6.3.
 
 ## 7. What We Deliberately Don't Test
 
@@ -158,8 +162,8 @@ contributors should respect these unless the underlying assumption changes.
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-11-25
-- Stack versions last verified: 2026-11-25
+- Strategy (§1–§5) last reviewed: 2026-11-26
+- Stack versions last verified: 2026-11-26
 - AI-native tool references last verified: 2026-11-25
 
 Refresh (`/10x-test-plan --refresh`) when:
