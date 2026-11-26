@@ -158,15 +158,10 @@ const steps = [
       }),
     {
       status: 302,
-      location:
-        "/auth/signin?error=Missing%20sign-in%20token.%20Request%20a%20new%20magic%20link.",
+      location: "/auth/signin?error=Missing%20sign-in%20token.%20Request%20a%20new%20magic%20link.",
     },
   ],
-  [
-    "feed still gated after empty token_hash",
-    () => request("/feed"),
-    { status: 302, location: "/auth/signin" },
-  ],
+  ["feed still gated after empty token_hash", () => request("/feed"), { status: 302, location: "/auth/signin" }],
   [
     "callback rejects garbage token_hash",
     () =>
@@ -176,11 +171,7 @@ const steps = [
       }),
     { status: 302, location: "/auth/signin?error=" },
   ],
-  [
-    "feed still gated after garbage token_hash",
-    () => request("/feed"),
-    { status: 302, location: "/auth/signin" },
-  ],
+  ["feed still gated after garbage token_hash", () => request("/feed"), { status: 302, location: "/auth/signin" }],
   // Risk #1 happy path: session via Admin token (CI without mailbox), not email delivery.
   [
     "magic-link request with terms → check-email (pending_terms)",
@@ -207,7 +198,38 @@ const steps = [
       bodyExcludes: ["Feed unavailable", "No recipes yet"],
     },
   ],
-  ["recipe detail renders for signed-in user", () => request("/recipes/scrambled-eggs"), { status: 200 }],
+  [
+    "signed weeknight-pasta detail 200 with graph + inventory markers",
+    () => request("/recipes/weeknight-pasta", { readBody: true }),
+    {
+      status: 200,
+      bodyIncludes: [
+        "Cooked pasta",
+        "Tomato sauce",
+        "Plated pasta",
+        "Drain and add pasta",
+        "Toss with sauce",
+        "data-parallel-join",
+        "data-join-cue",
+        "Spaghetti",
+        "Olive oil",
+        "Garlic",
+        "Canned tomatoes",
+        "Salt",
+        "pot",
+        "colander",
+        "saucepan",
+        "wooden spoon",
+        "knife",
+        "tongs",
+        "boil",
+        "mince",
+        "simmer",
+        "combine",
+      ],
+      bodyExcludes: ["This recipe has no cooking stages yet."],
+    },
+  ],
   ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
   [
     "feed requires terms when profile stripped",
