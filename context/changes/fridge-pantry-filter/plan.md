@@ -302,25 +302,25 @@ New table only; no backfill. Local: apply migration / `supabase db reset`. No pr
 
 #### Automated
 
-- [x] 1.1 Migration applies on local Supabase without error
-- [x] 1.2 npm run test:unit passes including pantry-match cases
-- [x] 1.3 npm run lint passes
+- [x] 1.1 Migration applies on local Supabase without error — 8684242
+- [x] 1.2 npm run test:unit passes including pantry-match cases — 8684242
+- [x] 1.3 npm run lint passes — 8684242
 
 #### Manual
 
-- [x] 1.4 Duplicate normalized labels rejected at DB or write path
+- [x] 1.4 Duplicate normalized labels rejected at DB or write path — 8684242
 
 ### Phase 2: Pantry CRUD on feed
 
 #### Automated
 
-- [ ] 2.1 npm run lint passes
-- [ ] 2.2 npx astro check passes
+- [x] 2.1 npm run lint passes
+- [x] 2.2 npx astro check passes
 
 #### Manual
 
-- [ ] 2.3 Add / rename / delete pantry labels on /feed
-- [ ] 2.4 Duplicate label shows error; empty pantry keeps full untargeted feed
+- [x] 2.3 Add / rename / delete pantry labels on /feed
+- [x] 2.4 Duplicate label shows error; empty pantry keeps full untargeted feed
 
 ### Phase 3: Matched feed cards
 

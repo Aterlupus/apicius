@@ -2,9 +2,11 @@
 import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
 import RecipeFeed from "@/components/RecipeFeed.astro";
+import PantryPanel from "@/components/pantry/PantryPanel";
 import { createClient } from "@/lib/supabase";
 import { listRecipes } from "@/lib/services/recipes";
-import type { RecipeSummary } from "@/types";
+import { listPantry } from "@/lib/services/pantry";
+import type { PantryItem, RecipeSummary } from "@/types";
 
 export const prerender = false;
 
@@ -12,7 +14,9 @@ type FeedMode = "ok" | "empty" | "error";
 
 let mode: FeedMode = "error";
 let recipes: RecipeSummary[] = [];
+let pantryItems: PantryItem[] = [];
 
+const pantryError = Astro.url.searchParams.get("pantry_error");
 const client = createClient(Astro.request.headers, Astro.cookies);
 
 if (client) {
@@ -22,6 +26,12 @@ if (client) {
   } catch {
     mode = "error";
     recipes = [];
+  }
+
+  try {
+    pantryItems = await listPantry(client);
+  } catch {
+    pantryItems = [];
   }
 }
 ---
@@ -38,6 +48,7 @@ if (client) {
         <h1 class="mb-8 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent sm:text-4xl">
           Feed
         </h1>
+        <PantryPanel items={pantryItems} serverError={pantryError} client:load />
         <RecipeFeed mode={mode} recipes={recipes} />
       </div>
     </div>
