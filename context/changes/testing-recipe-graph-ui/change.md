@@ -1,7 +1,7 @@
 ---
 change_id: testing-recipe-graph-ui
 title: Recipe graph UI e2e for stages, edges, and inventory display
-status: implementing
+status: implemented
 created: 2026-11-26
 updated: 2026-11-26
 archived_at: null

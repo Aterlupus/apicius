@@ -184,11 +184,11 @@ No database schema migrations. Relies on existing seed data in environments that
 
 #### Automated
 
-- [x] 2.1 test-plan §6 documents parallel-join smoke+ body markers (no Phase-3-must-Playwright for #2)
-- [x] 2.2 §2 Risk #2 cheapest layer names smoke+ / extended smoke, not e2e-as-required
-- [x] 2.3 §2 Source column has no new file:line anchors
+- [x] 2.1 test-plan §6 documents parallel-join smoke+ body markers (no Phase-3-must-Playwright for #2) — 2a9b2ca
+- [x] 2.2 §2 Risk #2 cheapest layer names smoke+ / extended smoke, not e2e-as-required — 2a9b2ca
+- [x] 2.3 §2 Source column has no new file:line anchors — 2a9b2ca
 
 #### Manual
 
-- [x] 2.4 §6 cookbook is actionable for a new contributor without research.md
-- [x] 2.5 “200 on detail = graph OK” remains challenged in guidance
+- [x] 2.4 §6 cookbook is actionable for a new contributor without research.md — 2a9b2ca
+- [x] 2.5 “200 on detail = graph OK” remains challenged in guidance — 2a9b2ca
