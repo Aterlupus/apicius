@@ -109,6 +109,54 @@ export async function listRecipes(client: SupabaseClient): Promise<RecipeSummary
   return rows.map(mapSummary);
 }
 
+interface IngredientLabelRow {
+  recipe_id: number | string;
+  label: string;
+  position: number | string;
+}
+
+/**
+ * One-shot ingredient labels for feed match (not N× getRecipeBySlug).
+ * Labels per recipe are ordered by node position. Empty `recipeIds` skips the query.
+ */
+export async function listIngredientLabelsByRecipeIds(
+  client: SupabaseClient,
+  recipeIds: readonly number[],
+): Promise<Map<number, string[]>> {
+  const labelsByRecipeId = new Map<number, string[]>();
+  if (recipeIds.length === 0) {
+    return labelsByRecipeId;
+  }
+
+  const { data, error } = await client
+    .from("recipe_nodes")
+    .select("recipe_id, label, position")
+    .eq("type", "ingredient")
+    .in("recipe_id", [...recipeIds])
+    .order("position", { ascending: true })
+    .overrideTypes<IngredientLabelRow[], { merge: false }>();
+
+  if (error) {
+    throw new Error(`listIngredientLabelsByRecipeIds failed: ${error.message}`);
+  }
+  const rows = data as IngredientLabelRow[] | null;
+  if (rows == null) {
+    throw new Error("listIngredientLabelsByRecipeIds failed: unexpected null data");
+  }
+
+  for (const row of rows) {
+    const recipeId = toNumber(row.recipe_id);
+    const labels = labelsByRecipeId.get(recipeId);
+    if (labels) {
+      labels.push(row.label);
+    } else {
+      labelsByRecipeId.set(recipeId, [row.label]);
+    }
+  }
+
+  return labelsByRecipeId;
+}
+
 async function loadDetail(client: SupabaseClient, recipe: RecipeRow): Promise<RecipeDetail> {
   const recipeId = toNumber(recipe.id);
 

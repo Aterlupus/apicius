@@ -15,8 +15,7 @@ type PantryJson = { ok: true; item?: PantryItem } | { ok: false; error: string }
 const inputClass =
   "w-full rounded-lg border bg-white/10 py-2 pr-3 pl-10 text-white placeholder-white/40 transition-colors focus:ring-2 focus:outline-none";
 
-export default function PantryPanel({ items: initialItems, serverError }: Props) {
-  const [items, setItems] = useState(initialItems);
+export default function PantryPanel({ items, serverError }: Props) {
   const [label, setLabel] = useState("");
   const [addError, setAddError] = useState<string | undefined>();
   const [panelError, setPanelError] = useState<string | null | undefined>(serverError);
@@ -33,6 +32,18 @@ export default function PantryPanel({ items: initialItems, serverError }: Props)
     return (await response.json()) as PantryJson;
   }
 
+  /**
+   * SSR feed match/sort only updates on full navigation (PantryPanel is a client island).
+   * assign('/feed#pantry') is a no-op when already on that URL — force reload instead.
+   */
+  function refreshFeedAfterPantryChange() {
+    if (window.location.pathname === "/feed") {
+      window.location.reload();
+      return;
+    }
+    window.location.assign("/feed#pantry");
+  }
+
   async function handleAddSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!label.trim()) {
@@ -47,16 +58,12 @@ export default function PantryPanel({ items: initialItems, serverError }: Props)
       const result = await postPantry("/api/pantry/add", e.currentTarget);
       if (!result.ok) {
         setPanelError(result.error);
+        setAdding(false);
         return;
       }
-      const created = result.item;
-      if (created) {
-        setItems((prev) => [...prev, created].toSorted((a, b) => a.label.localeCompare(b.label)));
-      }
-      setLabel("");
+      refreshFeedAfterPantryChange();
     } catch {
       setPanelError("Could not update pantry");
-    } finally {
       setAdding(false);
     }
   }
@@ -70,12 +77,12 @@ export default function PantryPanel({ items: initialItems, serverError }: Props)
       const result = await postPantry("/api/pantry/delete", e.currentTarget);
       if (!result.ok) {
         setPanelError(result.error);
+        setPendingDeleteId(null);
         return;
       }
-      setItems((prev) => prev.filter((item) => item.id !== id));
+      refreshFeedAfterPantryChange();
     } catch {
       setPanelError("Could not update pantry");
-    } finally {
       setPendingDeleteId(null);
     }
   }

@@ -314,26 +314,26 @@ New table only; no backfill. Local: apply migration / `supabase db reset`. No pr
 
 #### Automated
 
-- [x] 2.1 npm run lint passes
-- [x] 2.2 npx astro check passes
+- [x] 2.1 npm run lint passes — f84d01b
+- [x] 2.2 npx astro check passes — f84d01b
 
 #### Manual
 
-- [x] 2.3 Add / rename / delete pantry labels on /feed
-- [x] 2.4 Duplicate label shows error; empty pantry keeps full untargeted feed
+- [x] 2.3 Add / rename / delete pantry labels on /feed — f84d01b
+- [x] 2.4 Duplicate label shows error; empty pantry keeps full untargeted feed — f84d01b
 
 ### Phase 3: Matched feed cards
 
 #### Automated
 
-- [ ] 3.1 npm run test:unit still passes
-- [ ] 3.2 npm run lint passes
-- [ ] 3.3 npm run build succeeds
+- [x] 3.1 npm run test:unit still passes
+- [x] 3.2 npm run lint passes
+- [x] 3.3 npm run build succeeds
 
 #### Manual
 
-- [ ] 3.4 Soft sort + all missing labels visible with non-empty pantry
-- [ ] 3.5 Clearing pantry restores title-slug order without missing lists
+- [x] 3.4 Soft sort + all missing labels visible with non-empty pantry
+- [x] 3.5 Clearing pantry restores title-slug order without missing lists
 
 ### Phase 4: Smoke + docs
 

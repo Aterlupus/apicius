@@ -1,9 +1,13 @@
 ---
-import type { RecipeSummary } from "@/types";
+import type { RecipeFeedCard, RecipeSummary } from "@/types";
 
 interface Props {
   mode: "ok" | "empty" | "error";
-  recipes?: RecipeSummary[];
+  recipes?: (RecipeSummary | RecipeFeedCard)[];
+}
+
+function isMatchedCard(recipe: RecipeSummary | RecipeFeedCard): recipe is RecipeFeedCard {
+  return "missingLabels" in recipe;
 }
 
 const { mode, recipes = [] } = Astro.props;
@@ -29,20 +33,41 @@ const { mode, recipes = [] } = Astro.props;
 
 {mode === "ok" && (
   <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    {recipes.map((recipe) => (
-      <li>
-        <a
-          href={`/recipes/${recipe.slug}`}
-          class="block h-full rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition-colors hover:border-white/20 hover:bg-white/10"
-        >
-          <h2 class="mb-2 text-lg font-semibold text-white">{recipe.title}</h2>
-          {recipe.description ? (
-            <p class="text-sm leading-relaxed text-blue-100/60">{recipe.description}</p>
-          ) : (
-            <p class="text-sm leading-relaxed text-blue-100/40">No description</p>
-          )}
-        </a>
-      </li>
-    ))}
+    {recipes.map((recipe) => {
+      const matched = isMatchedCard(recipe);
+      return (
+        <li>
+          <a
+            href={`/recipes/${recipe.slug}`}
+            class="block h-full rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition-colors hover:border-white/20 hover:bg-white/10"
+            data-pantry-match={matched ? "true" : undefined}
+            data-missing-count={matched ? String(recipe.missingCount) : undefined}
+          >
+            <h2 class="mb-2 text-lg font-semibold text-white">{recipe.title}</h2>
+            {recipe.description ? (
+              <p class="text-sm leading-relaxed text-blue-100/60">{recipe.description}</p>
+            ) : (
+              <p class="text-sm leading-relaxed text-blue-100/40">No description</p>
+            )}
+            {matched && (
+              <div class="mt-4 border-t border-white/10 pt-3">
+                {recipe.missingCount === 0 ? (
+                  <p class="text-sm text-emerald-200/80">Nothing to buy</p>
+                ) : (
+                  <>
+                    <p class="mb-2 text-xs tracking-wide text-blue-100/50 uppercase">To buy ({recipe.missingCount})</p>
+                    <ul class="flex flex-col gap-1">
+                      {recipe.missingLabels.map((label) => (
+                        <li class="text-sm text-amber-100/80">{label}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+          </a>
+        </li>
+      );
+    })}
   </ul>
 )}

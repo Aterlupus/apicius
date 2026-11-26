@@ -4,16 +4,17 @@ import Topbar from "@/components/Topbar.astro";
 import RecipeFeed from "@/components/RecipeFeed.astro";
 import PantryPanel from "@/components/pantry/PantryPanel";
 import { createClient } from "@/lib/supabase";
-import { listRecipes } from "@/lib/services/recipes";
+import { listIngredientLabelsByRecipeIds, listRecipes } from "@/lib/services/recipes";
+import { matchPantryToRecipe, sortMatchedFeedCards } from "@/lib/services/pantry-match";
 import { listPantry } from "@/lib/services/pantry";
-import type { PantryItem, RecipeSummary } from "@/types";
+import type { PantryItem, RecipeFeedCard, RecipeSummary } from "@/types";
 
 export const prerender = false;
 
 type FeedMode = "ok" | "empty" | "error";
 
 let mode: FeedMode = "error";
-let recipes: RecipeSummary[] = [];
+let recipes: (RecipeSummary | RecipeFeedCard)[] = [];
 let pantryItems: PantryItem[] = [];
 
 const pantryError = Astro.url.searchParams.get("pantry_error");
@@ -32,6 +33,30 @@ if (client) {
     pantryItems = await listPantry(client);
   } catch {
     pantryItems = [];
+  }
+
+  // Non-empty pantry: enrich + soft-sort. Empty pantry keeps listRecipes title→slug order.
+  // Match unavailable (ingredient batch failure) → same untargeted summaries.
+  if (mode === "ok" && pantryItems.length > 0) {
+    try {
+      const ingredientsByRecipeId = await listIngredientLabelsByRecipeIds(
+        client,
+        recipes.map((recipe) => recipe.id),
+      );
+      const pantryLabels = pantryItems.map((item) => item.label);
+      const cards: RecipeFeedCard[] = recipes.map((summary) => {
+        const match = matchPantryToRecipe(pantryLabels, ingredientsByRecipeId.get(summary.id) ?? []);
+        return {
+          ...summary,
+          missingLabels: match.missingLabels,
+          missingCount: match.missingCount,
+          coverage: match.coverage,
+        };
+      });
+      recipes = sortMatchedFeedCards(cards);
+    } catch {
+      // keep untargeted RecipeSummary[] order
+    }
   }
 }
 ---
