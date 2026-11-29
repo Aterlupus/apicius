@@ -48,6 +48,8 @@ export const POST: APIRoute = async (context) => {
   }
 
   // Confirm page (not /auth/v1/verify): token is consumed only after the user clicks Continue.
+  // Hosted default templates still hit /auth/v1/verify first, then redirect here with ?code=
+  // (PKCE) — confirm.astro forwards that to /auth/callback.
   const emailRedirectTo = new URL("/auth/confirm", context.url.origin).href;
   const { error } = await supabase.auth.signInWithOtp({
     email,

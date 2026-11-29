@@ -3,6 +3,21 @@ import Layout from "@/layouts/Layout.astro";
 
 export const prerender = false;
 
+// Default hosted email templates use {{ .ConfirmationURL }} → Supabase /auth/v1/verify,
+// then redirect to emailRedirectTo with ?code= (PKCE) or error_* params. Forward those
+// to /auth/callback (GET already exchanges the code / surfaces auth errors).
+const pkceCode = Astro.url.searchParams.get("code");
+const authError =
+  Astro.url.searchParams.get("error_description") ?? Astro.url.searchParams.get("error");
+if (pkceCode || authError) {
+  const forward = new URL("/auth/callback", Astro.url.origin);
+  for (const key of ["code", "error", "error_description", "error_code"]) {
+    const value = Astro.url.searchParams.get(key);
+    if (value) forward.searchParams.set(key, value);
+  }
+  return Astro.redirect(`${forward.pathname}${forward.search}`);
+}
+
 const tokenHash = Astro.url.searchParams.get("token_hash");
 const type = Astro.url.searchParams.get("type") ?? "magiclink";
 ---
