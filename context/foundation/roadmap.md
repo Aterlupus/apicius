@@ -3,7 +3,7 @@ project: Apicius
 version: 2
 status: draft
 created: 2026-10-05
-updated: 2026-11-26
+updated: 2026-11-29
 prd_version: 2
 main_goal: market-feedback
 top_blocker: time
@@ -43,7 +43,7 @@ A home cook hits workflow friction when a recipe is a wall of text: they reconst
 
 | ID    | Change ID              | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | ---------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
-| S-04  | fridge-pantry-filter   | manage personal pantry items and see the feed filtered/ranked by pantry match      | M-1 (S-03)    | US-02, FR-008, FR-009            | in-progress |
+| S-04  | fridge-pantry-filter   | manage personal pantry items and see the feed filtered/ranked by pantry match      | M-1 (S-03)    | US-02, FR-008, FR-009            | done |
 
 ## Streams
 
@@ -79,7 +79,7 @@ What's already in place after M-1 (as of `2026-11-26`). Foundations below assume
 - **Unknowns:**
   - Exact match UX: hard filter vs coverage score sort vs both? — Owner: user via `/10x-frame` or plan interview. Block: no (either proves the hypothesis).
 - **Risk:** Scope creep into synonym graphs, quantities, or free-text search would burn the after-hours budget; keep labels simple and deterministic. Also the load-bearing Builder gap: pantry must be real user-owned CRUD + a domain match rule, not a bolted-on list.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -110,6 +110,7 @@ What's already in place after M-1 (as of `2026-11-26`). Foundations below assume
 
 ## Done
 
+- **S-04: authenticated user can create, read, update, and delete personal pantry items and see the recipe feed filtered or ranked by how well each recipe’s ingredients match that pantry (empty pantry → untargeted feed as in M-1).** — Archived 2026-11-29 → `context/archive/2026-11-26-fridge-pantry-filter/`. Lesson: —.
 - **F-01: (foundation) a minimal recipe-as-graph data contract and seed catalog exist so the feed and recipe detail can read real content end-to-end.** — Archived 2026-10-11 → `context/archive/2026-10-05-recipe-graph-seed/`. Lesson: —.
 - **S-01: user can register or sign in via magic link and accept the terms of service before accessing gated product flows.** — Archived 2026-10-17 → `context/archive/2026-10-11-magic-link-and-terms/`. Lesson: —.
 - **S-02: authenticated user can view a simple untargeted feed of recipes and open one.** — Archived 2026-10-19 → `context/archive/2026-10-17-recipe-feed/`. Lesson: —.
