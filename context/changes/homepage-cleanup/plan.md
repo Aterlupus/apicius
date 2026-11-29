@@ -147,11 +147,11 @@ No data or API migration is required.
 
 #### Automated
 
-- [x] 1.1 Lint passes: `npm run lint`
-- [x] 1.2 Build passes: `npm run build`
+- [x] 1.1 Lint passes: `npm run lint` — 42033b6
+- [x] 1.2 Build passes: `npm run build` — 42033b6
 
 #### Manual
 
-- [x] 1.3 Opening `/` shows Apicius branding and no visible "Astro starter" messaging
-- [x] 1.4 The homepage remains public and renders for both signed-out and signed-in sessions
-- [x] 1.5 The browser tab for `/` uses Apicius branding instead of the starter default
+- [x] 1.3 Opening `/` shows Apicius branding and no visible "Astro starter" messaging — 42033b6
+- [x] 1.4 The homepage remains public and renders for both signed-out and signed-in sessions — 42033b6
+- [x] 1.5 The browser tab for `/` uses Apicius branding instead of the starter default — 42033b6

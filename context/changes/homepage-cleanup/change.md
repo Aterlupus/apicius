@@ -1,7 +1,7 @@
 ---
 change_id: homepage-cleanup
 title: Homepage cleanup
-status: implementing
+status: implemented
 created: 2026-11-29
 updated: 2026-11-29
 archived_at: null
