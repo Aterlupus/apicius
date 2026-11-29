@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { CircleAlert, Plus, Refrigerator, X } from "lucide-react";
 import { ServerError } from "@/components/auth/ServerError";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,10 @@ export default function PantryPanel({ items, serverError }: Props) {
   const [panelError, setPanelError] = useState<string | null | undefined>(serverError);
   const [adding, setAdding] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [editingItemId, setEditingItemId] = useState<number | null>(null);
+  const [editingLabel, setEditingLabel] = useState("");
+  const [pendingRenameId, setPendingRenameId] = useState<number | null>(null);
+  const cancelBlurRef = useRef(false);
 
   async function postPantry(action: string, form: HTMLFormElement): Promise<PantryJson> {
     const response = await fetch(action, {
@@ -87,6 +91,51 @@ export default function PantryPanel({ items, serverError }: Props) {
     }
   }
 
+  function startEditing(item: PantryItem) {
+    if (pendingRenameId != null) return;
+    setEditingItemId(item.id);
+    setEditingLabel(item.label);
+    setPanelError(null);
+  }
+
+  function stopEditing() {
+    setEditingItemId(null);
+    setEditingLabel("");
+    setPendingRenameId(null);
+  }
+
+  async function handleRenameSubmit(e: React.SubmitEvent<HTMLFormElement>, item: PantryItem) {
+    e.preventDefault();
+    if (pendingRenameId === item.id) return;
+
+    const trimmed = editingLabel.trim();
+    if (!trimmed) {
+      setPanelError("Label is required");
+      return;
+    }
+
+    if (trimmed === item.label.trim()) {
+      stopEditing();
+      return;
+    }
+
+    setPanelError(null);
+    setPendingRenameId(item.id);
+
+    try {
+      const result = await postPantry("/api/pantry/update", e.currentTarget);
+      if (!result.ok) {
+        setPanelError(result.error);
+        setPendingRenameId(null);
+        return;
+      }
+      refreshFeedAfterPantryChange();
+    } catch {
+      setPanelError("Could not update pantry");
+      setPendingRenameId(null);
+    }
+  }
+
   return (
     <section
       id="pantry"
@@ -102,7 +151,7 @@ export default function PantryPanel({ items, serverError }: Props) {
       <p className="mb-4 text-sm text-blue-100/60">
         {items.length === 0
           ? "Add what you have on hand. The feed ranks recipes and lists what is still to buy."
-          : "Click the X on a tag to remove it, or add another label below."}
+          : "Double-click a label to rename it, click the X to remove it, or add another label below."}
       </p>
 
       <ServerError message={panelError} />
@@ -113,26 +162,89 @@ export default function PantryPanel({ items, serverError }: Props) {
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Fridge items">
           {items.map((item) => (
             <li key={item.id}>
-              <form
-                method="POST"
-                action="/api/pantry/delete"
-                className="inline"
-                onSubmit={(e) => void handleDeleteSubmit(e, item.id)}
-              >
-                <input type="hidden" name="id" value={item.id} />
-                <button
-                  type="submit"
-                  disabled={pendingDeleteId === item.id}
-                  className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/15 bg-white/10 py-1 pr-1.5 pl-3 text-sm text-white transition hover:border-red-400/40 hover:bg-red-950/40 disabled:opacity-60"
-                  aria-label={`Remove ${item.label}`}
-                  title={`Remove ${item.label}`}
+              {editingItemId === item.id ? (
+                <form
+                  method="POST"
+                  action="/api/pantry/update"
+                  className="inline"
+                  onSubmit={(e) => {
+                    void handleRenameSubmit(e, item);
+                  }}
                 >
-                  <span className="truncate">{item.label}</span>
-                  <span className="inline-flex size-5 items-center justify-center rounded-full text-blue-100/70 group-hover:bg-red-500/20 group-hover:text-red-200">
-                    <X className="size-3.5" aria-hidden />
-                  </span>
-                </button>
-              </form>
+                  <input type="hidden" name="id" value={item.id} />
+                  <input
+                    name="label"
+                    type="text"
+                    value={editingLabel}
+                    autoFocus
+                    disabled={pendingRenameId === item.id}
+                    aria-label={`Rename ${item.label}`}
+                    onChange={(e) => {
+                      setEditingLabel(e.target.value);
+                      if (panelError) setPanelError(null);
+                    }}
+                    onFocus={(e) => {
+                      e.target.select();
+                    }}
+                    onBlur={(e) => {
+                      if (cancelBlurRef.current) {
+                        cancelBlurRef.current = false;
+                        return;
+                      }
+                      e.currentTarget.form?.requestSubmit();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        cancelBlurRef.current = true;
+                        stopEditing();
+                        return;
+                      }
+
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    className={cn(
+                      "w-44 rounded-full border bg-white/10 px-3 py-1 text-sm text-white transition-colors focus:ring-2 focus:outline-none disabled:opacity-60",
+                      panelError ? "border-red-400/60 focus:ring-red-400" : "border-white/20 focus:ring-purple-400",
+                    )}
+                  />
+                </form>
+              ) : (
+                <div className="group inline-flex max-w-full items-center rounded-full border border-white/15 bg-white/10 text-sm text-white transition">
+                  <button
+                    type="button"
+                    onDoubleClick={() => {
+                      startEditing(item);
+                    }}
+                    className="max-w-44 truncate py-1 pr-2 pl-3 text-left outline-none"
+                    title={`${item.label} (double-click to rename)`}
+                  >
+                    {item.label}
+                  </button>
+                  <form
+                    method="POST"
+                    action="/api/pantry/delete"
+                    className="inline"
+                    onSubmit={(e) => {
+                      void handleDeleteSubmit(e, item.id);
+                    }}
+                  >
+                    <input type="hidden" name="id" value={item.id} />
+                    <button
+                      type="submit"
+                      disabled={pendingDeleteId === item.id || pendingRenameId === item.id}
+                      className="inline-flex size-6 items-center justify-center rounded-full text-blue-100/70 transition hover:bg-red-500/20 hover:text-red-200 disabled:opacity-60"
+                      aria-label={`Remove ${item.label}`}
+                      title={`Remove ${item.label}`}
+                    >
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  </form>
+                </div>
+              )}
             </li>
           ))}
         </ul>
