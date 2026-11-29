@@ -1,30 +1,29 @@
-# 10x Astro Starter
+# Apicius
 
-![](./public/template.png)
-
-A modern, opinionated starter template for building fast, accessible web applications.
+Recipe graphs for home cooks. Turn a wall of text into a readable plan: ingredient and stage vertices, technique edges, plus clear inventories for ingredients, tools, and skills. Signed-in cooks can also keep a personal pantry and see the feed ranked by what they already have.
 
 ## Tech Stack
 
-- [Astro](https://astro.build/) v7 - Modern web framework with server-first rendering
-- [React](https://react.dev/) v19 - UI library for interactive components
-- [TypeScript](https://www.typescriptlang.org/) v6 - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
-- [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
+- [Astro](https://astro.build/) — server-first web framework
+- [React](https://react.dev/) — interactive UI (pantry, auth forms)
+- [TypeScript](https://www.typescriptlang.org/) — type-safe application code
+- [Tailwind CSS](https://tailwindcss.com/) — styling
+- [Supabase](https://supabase.com/) — Auth, Postgres, recipe catalog
+- [Cloudflare Workers](https://workers.cloudflare.com/) — edge deployment
 
 ## Prerequisites
 
-- Node.js v22.14.0 (as specified in `.nvmrc`)
-- npm (comes with Node.js)
+- Node.js v22.14.0 (see `.nvmrc`)
+- npm
+- [Docker](https://www.docker.com/) for local Supabase (~7 GB RAM)
 
 ## Getting Started
 
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
+git clone https://github.com/Aterlupus/apicius.git
+cd apicius
 ```
 
 2. Install dependencies:
@@ -33,15 +32,15 @@ cd 10x-astro-starter
 npm install
 ```
 
-3. Set up Supabase and configure environment variables — see [Supabase Configuration](#supabase-configuration) below.
+3. Set up Supabase and environment variables — see [Supabase Configuration](#supabase-configuration).
 
-4. Create a `.dev.vars` file for local Cloudflare dev secrets:
+4. Create `.dev.vars` for local Cloudflare secrets:
 
 ```bash
 cp .env.example .dev.vars
 ```
 
-5. Run the development server:
+5. Start the dev server:
 
 ```bash
 npm run dev
@@ -49,55 +48,72 @@ npm run dev
 
 ## Available Scripts
 
-- `npm run dev` - Start development server (Cloudflare workerd runtime)
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint with type-checked rules
-- `npm run lint:fix` - Auto-fix ESLint issues
-- `npm run format` - Run Prettier
-- `npm run smoke` - Smoke test the magic-link + terms auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`; needs `SUPABASE_SECRET_KEY`)
+- `npm run dev` — development server (Cloudflare workerd)
+- `npm run build` — production build
+- `npm run preview` — preview production build
+- `npm run lint` — ESLint with type-checked rules
+- `npm run lint:fix` — auto-fix ESLint issues
+- `npm run format` — Prettier
+- `npm run test:unit` — unit tests for pantry match and inventory derivation
+- `npm run smoke` — end-to-end smoke of magic-link + terms + feed/pantry against a running server (`BASE_URL`, default `http://localhost:4321`; needs `SUPABASE_SECRET_KEY`)
 
 ## Project Structure
 
 ```md
 .
 ├── src/
-│ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
-│ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
-├── wrangler.jsonc # Cloudflare Workers config
+│   ├── layouts/          # Page layouts
+│   ├── pages/            # Routes
+│   │   ├── api/          # API endpoints (auth, pantry)
+│   │   ├── auth/         # Sign-in, confirm, callback
+│   │   ├── feed/         # Recipe feed
+│   │   └── recipes/      # Recipe graph detail
+│   ├── components/       # UI (Astro & React)
+│   │   ├── auth/         # Auth forms
+│   │   └── pantry/       # Pantry panel
+│   └── lib/              # Supabase client, services, helpers
+├── supabase/
+│   ├── migrations/       # Catalog + profiles schema
+│   └── seed.sql          # Seed recipes
+├── scripts/              # Smoke test
+└── wrangler.jsonc        # Cloudflare Workers config
 ```
+
+## What it does today
+
+After magic-link sign-in and terms acceptance:
+
+- **Feed** (`/feed`) — catalog recipes; with a pantry, cards show match/missing against what you have
+- **Recipe detail** (`/recipes/[slug]`) — graph plan plus ingredients, tools, and skills
+- **Pantry** — add / edit / remove fridge items (scoped to the signed-in user)
+
+Product context lives under `context/foundation/` (PRD, roadmap).
 
 ## Supabase Configuration
 
-This project uses [Supabase](https://supabase.com/) for authentication. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
+Auth and data use [Supabase](https://supabase.com/). Env vars are declared via Astro's `astro:env` schema as **server-only secrets** — they are never exposed to the client.
 
-### First-time setup (local, no cloud project needed)
+### First-time setup (local)
 
-Requires [Docker](https://www.docker.com/) and ~7 GB RAM.
-
-1. Create your `.env` file:
+1. Create `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-2. Initialize the local Supabase project (creates a `supabase/` config folder):
+2. Initialize local Supabase (creates `supabase/` if missing):
 
 ```bash
 npx supabase init
 ```
 
-3. Start the local stack (downloads Docker images on first run):
+3. Start the stack:
 
 ```bash
 npx supabase start
 ```
 
-4. Copy the credentials printed by the CLI into your `.env` and `.dev.vars`:
+4. Copy credentials from the CLI into `.env` and `.dev.vars`:
 
 ```
 SUPABASE_URL=http://127.0.0.1:54321
@@ -106,114 +122,100 @@ SUPABASE_KEY=<anon/publishable key from CLI output>
 
 For `npm run smoke` only, also set `SUPABASE_SECRET_KEY` to the service-role / secret key from `npx supabase status -o env` (`SERVICE_ROLE_KEY` or `SECRET_KEY`). Never put that secret in `.dev.vars` or Cloudflare Workers secrets for the app runtime.
 
-5. To stop the stack when done:
-
-```bash
-npx supabase stop
-```
-
-The local Studio UI is available at `http://localhost:54323`.
-
-Recipe catalog schema and seed data live under Supabase CLI files — not an ORM:
-
-- Migrations: `supabase/migrations/`
-- Seed: `supabase/seed.sql` (loaded on `db reset` via `supabase/config.toml`)
-
-After `npx supabase start`, apply schema and seed with:
+5. Apply migrations and seed:
 
 ```bash
 npx supabase db reset
 ```
 
-That runs migrations, then seeds the local catalog. Auth still uses Supabase Auth's built-in `auth.users` table.
+6. Stop when done:
 
-### Using a cloud Supabase project instead
+```bash
+npx supabase stop
+```
 
-If you prefer to use a hosted Supabase project, add these variables to your `.env` and `.dev.vars` files:
+Local Studio: `http://localhost:54323`.
 
-| Variable              | Description                                                                 |
-| --------------------- | --------------------------------------------------------------------------- |
-| `SUPABASE_URL`        | Project URL from Supabase dashboard → Settings → API                        |
-| `SUPABASE_KEY`        | `anon` / publishable key (app runtime only)                                 |
-| `SUPABASE_SECRET_KEY` | Service-role / secret key — **smoke script only**, never ship to Workers    |
+Schema and seed:
+
+- Migrations: `supabase/migrations/`
+- Seed: `supabase/seed.sql` (loaded on `db reset` via `supabase/config.toml`)
+
+Auth uses Supabase Auth's `auth.users` table; product profile/terms live in `profiles`.
+
+### Cloud Supabase
+
+| Variable              | Description                                                              |
+| --------------------- | ------------------------------------------------------------------------ |
+| `SUPABASE_URL`        | Project URL → Settings → API                                             |
+| `SUPABASE_KEY`        | `anon` / publishable key (app runtime)                                   |
+| `SUPABASE_SECRET_KEY` | Service-role key — **smoke script only**, never ship to Workers          |
 
 ```
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_KEY=<anon-or-publishable-key>
 ```
 
-In the hosted Auth dashboard, add your production and preview origins to the redirect allow-list (Site URL + Additional Redirect URLs), including `/auth/confirm` and `/auth/callback` on those origins. Local `supabase/config.toml` already allows `http://127.0.0.1:4321` and `http://localhost:4321` (and those paths).
+In the hosted Auth dashboard, allow your production and preview origins (Site URL + Additional Redirect URLs), including `/auth/confirm` and `/auth/callback`. Local `supabase/config.toml` already allows `http://127.0.0.1:4321` and `http://localhost:4321`.
 
 ### Magic-link auth (local email)
 
-Sign-in is email magic link + terms acceptance (no password). Local emails are captured by the Supabase email testing UI (Inbucket / Mailpit — see the URL printed by `npx supabase status`, often `http://127.0.0.1:54324`).
-
-Manual flow:
+Sign-in is email magic link + terms acceptance (no password). Local mail is captured by Inbucket / Mailpit (URL from `npx supabase status`, often `http://127.0.0.1:54324`).
 
 1. Open `/auth/signin`, enter email, accept terms, submit
-2. Open Inbucket/Mailpit, open the magic-link message, follow the link to `/auth/confirm`
+2. Open Inbucket/Mailpit, follow the magic link to `/auth/confirm`
 3. Click **Continue** → session cookie + `profiles` terms row → `/feed`
 
-### Auth routes
+### Routes
 
-| Route             | Description                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| `/auth/signin`    | Email + terms checkbox; requests a magic link                                            |
-| `/auth/check-email` | Post-request "check your inbox" page                                                   |
-| `/auth/confirm`   | Confirm Continue page (`token_hash`); POSTs to callback                                  |
-| `/auth/callback`  | Completes OTP (`token_hash`) or PKCE `code`; upserts terms on `profiles` when pending    |
-| `/terms`          | Terms of service placeholder                                                             |
-| `/feed`           | Product recipe feed (requires session + accepted terms; else `/auth/signin`); post-login landing. Signed-in users also get fridge pantry CRUD + soft-sorted match/missing on cards |
-| `/recipes/[slug]` | Gated recipe graph detail opened from feed cards (session + accepted terms; else `/auth/signin`) |
-| `/dashboard`      | Example protected page (requires session + accepted terms; else `/auth/signin`)          |
+| Route             | Description                                                                 |
+| ----------------- | --------------------------------------------------------------------------- |
+| `/`               | Public landing                                                              |
+| `/auth/signin`    | Email + terms; requests a magic link                                        |
+| `/auth/check-email` | Post-request “check your inbox”                                           |
+| `/auth/confirm`   | Confirm Continue (`token_hash`); POSTs to callback                          |
+| `/auth/callback`  | Completes OTP or PKCE; upserts terms on `profiles` when pending             |
+| `/terms`          | Terms of service                                                            |
+| `/feed`           | Recipe feed (session + terms); pantry CRUD + match markers on cards         |
+| `/recipes/[slug]` | Recipe graph detail (session + terms)                                       |
+| `/dashboard`      | Example protected page (session + terms)                                    |
 
-Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication and current terms acceptance.
+Protection is in `src/middleware.ts`. Add paths to `PROTECTED_ROUTES` to require auth and current terms acceptance.
 
-> **Terms gate (MVP):** acceptance is recorded in `profiles` and enforced in middleware for protected routes. Authenticated clients can also write their own `profiles` row via the Data API (by design for this slice). Treat this as a soft compliance gate for draft ToS, not hard attestation against a forged self-update. Hardening (server-only writes) is deferred.
+> **Terms gate (MVP):** acceptance is stored on `profiles` and enforced in middleware. Authenticated clients can also write their own `profiles` row via the Data API (by design for this slice). Soft compliance gate for draft ToS — not hard attestation. Server-only writes deferred.
 
 ## Deployment
 
-This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
-
-1. Build the project:
+Deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
 
 ```bash
 npm run build
-```
-
-2. Deploy with Wrangler:
-
-```bash
 npx wrangler deploy
 ```
 
-Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
+Set `SUPABASE_URL` and `SUPABASE_KEY` as Workers secrets (`npx wrangler secret put` or the Cloudflare dashboard).
 
 ## Smoke test
 
-`scripts/smoke.mjs` walks the magic-link + terms auth flow over HTTP without a human mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` with `token_hash` → `/feed` → pantry add/match markers → seed recipe detail and dashboard gate checks → sign-out. It imports `@supabase/supabase-js` only for the Admin call.
-
-Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` walks magic-link + terms over HTTP without a mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` → `/feed` → pantry add/match → seed recipe detail and dashboard gates → sign-out.
 
 ```bash
 # From `npx supabase status -o env`:
-export SUPABASE_URL=...          # or API_URL
-export SUPABASE_SECRET_KEY=...   # or SERVICE_ROLE_KEY / SECRET_KEY
+export SUPABASE_URL=...
+export SUPABASE_SECRET_KEY=...
 
 npm run dev            # or: npm run build && npm run preview
 BASE_URL=http://localhost:4321 npm run smoke
 ```
 
-The script exits with a clear error if the secret key env is missing. Keep `SUPABASE_SECRET_KEY` out of `.dev.vars` and the Workers `env.schema`.
-
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
+Keep `SUPABASE_SECRET_KEY` out of `.dev.vars` and the Workers `env.schema`. This is a fast sanity check for the auth → feed → pantry path, not a full test suite. Unit coverage for match/inventory lives in `npm run test:unit`.
 
 ## CI
 
-GitHub Actions runs two jobs on every push and PR to `master`:
+GitHub Actions on push/PR to `master`:
 
-- **ci** — lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. Preview uses the anon/publishable key; smoke receives the local service-role/secret key from `supabase status -o env` for `generateLink` only.
+- **ci** — lint, `astro check`, build. Needs `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets.
+- **smoke** — local Supabase via CLI, build, Cloudflare preview, `npm run smoke` (service-role key from `supabase status` for `generateLink` only).
 
 ## License
 
