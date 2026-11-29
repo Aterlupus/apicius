@@ -101,7 +101,7 @@ export default function PantryPanel({ items, serverError }: Props) {
       </div>
       <p className="mb-4 text-sm text-blue-100/60">
         {items.length === 0
-          ? "Add what you have on hand. Feed matching comes in a later step — this is just your list."
+          ? "Add what you have on hand. The feed ranks recipes and lists what is still to buy."
           : "Click the X on a tag to remove it, or add another label below."}
       </p>
 

@@ -106,9 +106,18 @@ export async function updatePantryItem(client: SupabaseClient, id: number, label
 }
 
 export async function deletePantryItem(client: SupabaseClient, id: number): Promise<void> {
-  const { error } = await client.from("pantry_items").delete().eq("id", id);
+  const { data, error } = await client
+    .from("pantry_items")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .overrideTypes<{ id: number | string }[], { merge: false }>();
 
   if (error) {
     throwPantryError("deletePantryItem", error);
+  }
+  const rows = data as { id: number | string }[] | null;
+  if (!rows?.length) {
+    throw new PantryError("deletePantryItem failed: item not found");
   }
 }

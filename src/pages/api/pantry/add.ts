@@ -9,6 +9,7 @@ import {
   pantryJsonError,
   pantryJsonOk,
   pantrySuccessRedirect,
+  requirePantrySession,
   wantsJson,
 } from "./_shared";
 
@@ -35,15 +36,12 @@ export const POST: APIRoute = async (context) => {
     return json ? pantryJsonError(message) : context.redirect(pantryErrorRedirect(message));
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return json ? pantryJsonError("Sign in required", 401) : context.redirect("/auth/signin");
-  }
+  const gate = await requirePantrySession(supabase, context.request);
+  if (gate instanceof Response) return gate;
+  if (typeof gate === "string") return context.redirect(gate);
 
   try {
-    const item = await addPantryItem(supabase, user.id, parsed.data.label);
+    const item = await addPantryItem(supabase, gate.id, parsed.data.label);
     return json ? pantryJsonOk(item) : context.redirect(pantrySuccessRedirect());
   } catch (error) {
     const result = pantryCatchResponse(context.request, error);

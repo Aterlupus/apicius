@@ -1,8 +1,8 @@
 import type { PantryMatchResult, RecipeFeedCard } from "@/types";
 
-/** Trim + locale-safe case-fold for pantry/ingredient label identity. */
+/** Trim + case-fold aligned with Postgres `lower(trim(label))` unique index (MVP Latin seeds). */
 export function normalizePantryLabel(raw: string): string {
-  return raw.trim().toLocaleLowerCase();
+  return raw.trim().toLowerCase();
 }
 
 /**

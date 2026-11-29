@@ -1,7 +1,13 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { PantryError } from "@/lib/services/pantry";
+import { hasAcceptedTerms } from "@/lib/terms";
 import type { PantryItem } from "@/types";
 
 export const FEED_PANTRY_HASH = "#pantry";
+
+export interface PantrySessionUser {
+  id: string;
+}
 
 export function formString(form: FormData, key: string): string {
   const value = form.get(key);
@@ -10,6 +16,39 @@ export function formString(form: FormData, key: string): string {
 
 export function wantsJson(request: Request): boolean {
   return request.headers.get("Accept")?.includes("application/json") ?? false;
+}
+
+/**
+ * Fail closed like middleware gated routes: session + accepted terms.
+ * Returns the user, a JSON Response (Accept: application/json), or a redirect path string.
+ */
+export async function requirePantrySession(
+  supabase: SupabaseClient,
+  request: Request,
+): Promise<PantrySessionUser | Response | string> {
+  const json = wantsJson(request);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return json ? pantryJsonError("Sign in required", 401) : "/auth/signin";
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("terms_version")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    return json ? pantryJsonError("Profile unavailable", 503) : "/auth/signin?error=profile_unavailable";
+  }
+
+  if (!hasAcceptedTerms(profile)) {
+    return json ? pantryJsonError("Terms acceptance required", 403) : "/auth/signin?error=terms_required";
+  }
+
+  return { id: user.id };
 }
 
 export function pantryJsonOk(item?: PantryItem): Response {

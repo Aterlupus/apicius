@@ -16,6 +16,7 @@ type FeedMode = "ok" | "empty" | "error";
 let mode: FeedMode = "error";
 let recipes: (RecipeSummary | RecipeFeedCard)[] = [];
 let pantryItems: PantryItem[] = [];
+let pantryLoadError: string | null = null;
 
 const pantryError = Astro.url.searchParams.get("pantry_error");
 const client = createClient(Astro.request.headers, Astro.cookies);
@@ -33,6 +34,7 @@ if (client) {
     pantryItems = await listPantry(client);
   } catch {
     pantryItems = [];
+    pantryLoadError = "Could not load your fridge. Please try again.";
   }
 
   // Non-empty pantry: enrich + soft-sort. Empty pantry keeps listRecipes title→slug order.
@@ -73,7 +75,7 @@ if (client) {
         <h1 class="mb-8 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent sm:text-4xl">
           Feed
         </h1>
-        <PantryPanel items={pantryItems} serverError={pantryError} client:load />
+        <PantryPanel items={pantryItems} serverError={pantryError ?? pantryLoadError} client:load />
         <RecipeFeed mode={mode} recipes={recipes} />
       </div>
     </div>
