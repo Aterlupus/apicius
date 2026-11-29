@@ -6,6 +6,8 @@
 // (pending_terms_version) → Admin generateLink + POST /auth/callback → /feed
 // with catalog body. Delivery ≠ session — never scrape Inbucket/Mailpit.
 //
+// After signed feed: pantry add (Eggs) → matched-feed markers → delete cleanup.
+//
 // Requires a live server and Admin credentials for generateLink (no mailbox):
 //   SUPABASE_URL + SUPABASE_SECRET_KEY
 // Fallbacks match `supabase status -o env`: API_URL, SERVICE_ROLE_KEY, SECRET_KEY.
@@ -19,6 +21,8 @@ const email = `smoke-${Date.now()}@example.com`;
 const jar = new Map();
 /** @type {string | null} */
 let smokeUserId = null;
+/** @type {number | null} */
+let pantryEggsId = null;
 
 const supabaseUrl = process.env.SUPABASE_URL ?? process.env.API_URL;
 const supabaseSecret = process.env.SUPABASE_SECRET_KEY ?? process.env.SERVICE_ROLE_KEY ?? process.env.SECRET_KEY;
@@ -196,6 +200,70 @@ const steps = [
       status: 200,
       bodyIncludes: ['href="/recipes/'],
       bodyExcludes: ["Feed unavailable", "No recipes yet"],
+    },
+  ],
+  // Pantry + matched feed (FR-008/009): form add → SSR markers → form delete cleanup.
+  // Hand oracle with pantry=[Eggs]: scrambled-eggs missing 2 (Butter, Salt); garlic-butter-toast 3;
+  // weeknight-pasta 5. Prefer data-* + stable "To buy" / missing labels over full HTML snapshots.
+  [
+    "pantry add Eggs → redirect /feed",
+    () =>
+      request("/api/pantry/add", {
+        method: "POST",
+        form: { label: "Eggs" },
+      }),
+    { status: 302, location: "/feed" },
+  ],
+  [
+    "matched feed after Eggs shows pantry match markers",
+    async () => {
+      const actual = await request("/feed", { readBody: true });
+      if (typeof actual.body === "string") {
+        const idMatch = actual.body.match(/name="id"\s+value="(\d+)"/);
+        if (idMatch) pantryEggsId = Number(idMatch[1]);
+      }
+      return actual;
+    },
+    {
+      status: 200,
+      bodyIncludes: [
+        'data-pantry-match="true"',
+        'data-missing-count="2"',
+        'data-missing-count="3"',
+        'data-missing-count="5"',
+        "To buy (2)",
+        "To buy (3)",
+        "To buy (5)",
+        "Salt",
+        "Bread",
+        "Spaghetti",
+        'href="/recipes/scrambled-eggs"',
+        'href="/recipes/weeknight-pasta"',
+        'href="/recipes/garlic-butter-toast"',
+      ],
+      bodyExcludes: ["Feed unavailable", "No recipes yet"],
+    },
+  ],
+  [
+    "pantry delete Eggs cleanup → redirect /feed",
+    async () => {
+      if (pantryEggsId == null) {
+        return { status: 0, location: "", error: "pantry item id not found in feed for cleanup" };
+      }
+      return request("/api/pantry/delete", {
+        method: "POST",
+        form: { id: String(pantryEggsId) },
+      });
+    },
+    { status: 302, location: "/feed" },
+  ],
+  [
+    "feed after pantry clear has no match markers",
+    () => request("/feed", { readBody: true }),
+    {
+      status: 200,
+      bodyIncludes: ['href="/recipes/'],
+      bodyExcludes: ['data-pantry-match="true"', "To buy", "Nothing to buy"],
     },
   ],
   [

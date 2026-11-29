@@ -45,6 +45,8 @@ research's job, see §1 principle #3).
 | 4 | Inventarze (składniki/ilości, tools, skills) na detail są puste lub niezgodne z grafem | High | Medium | PRD FR-005–007; archive recipe-graph-seed / recipe-graph-detail |
 | 5 | Nadużycie: nieautoryzowany dostęp do gated product paths bez sesji/ToS | High | Medium | tech-stack.md has_auth; PRD Access Control (abuse lens) |
 | 6 | Po udanym sign-in feed nie pokazuje katalogu (empty/error zamiast seedów) — US-01 urywa się przed grafem | Medium | Medium | PRD FR-003; roadmap S-02 |
+| 7 | Pantry ownership leakage: użytkownik A czyta lub mutuje etykiety lodówki użytkownika B | High | Medium | PRD FR-008; roadmap M-2 S-04; change fridge-pantry-filter |
+| 8 | Z niepustą lodówką feed źle soft-sortuje lub pokazuje złe / brakujące missing labels na kartach | High | Medium | PRD FR-009; roadmap M-2 S-04; change fridge-pantry-filter |
 
 ### Risk Response Guidance
 
@@ -56,6 +58,8 @@ research's job, see §1 principle #3).
 | #4 | Dla seedu inventarze matchują kontrakt DTO (ilości, tools, skills; empty = jawny „none”); cienki smoke/UI wire gdy unit nie złapie SSR | „UI list = derive OK” bez niezależnej wyroczni | derive vs DTO vs to, co SSR pokazuje | unit (derive); cienki smoke/UI wire gdy unit nie złapie SSR | Lustro implementacji derive w teście |
 | #5 | Request bez sesji do `/feed` i `/recipes/…` nie zwraca treści produktu | „RLS w DB wystarczy, middleware nieważny” | gate przed SSR body | integration / smoke | E2E logowania tylko po to, by sprawdzić 302 |
 | #6 | Po sesji `/feed` → 200 **oraz** body z markerami katalogu (linki do detail); nie empty/error headings — status sam nie wystarczy | „Feed 200 = są przepisy” | list recipes + empty/error branches | integration / smoke | E2E całego US-01 tylko pod listę; asercja wyłącznie na status bez body/catalog |
+| #7 | Sesja A nie czyta/mutuje pantry B (RLS + handler `getUser`); anon POST `/api/pantry/*` fail-closed | „UI ukrywa cudze = ownership OK” | pantry table policies + API auth fail-closed | unit/RLS spot-check + smoke auth on handlers | Tylko UI hide; service-role client w product path |
+| #8 | Po add znanego labela (np. `Eggs`) signed `/feed` body ma `data-pantry-match` / `data-missing-count` + „To buy” / missing labels vs hand seed oracle; pusta lodówka → brak match markers, title→slug | „Feed 200 po add = match OK” | normalize + match/sort + SSR feed enrichment | unit (pantry-match); smoke wire po sesji | Snapshot całego HTML; lustro `matchPantryToRecipe` w smoke |
 
 ## 3. Phased Rollout
 
@@ -69,6 +73,7 @@ orchestrator updates Status as artifacts appear on disk.
 | 2 | Auth session path | Sesja po magic-link/callback bez polegania na UI skrzynki (#1) | #1 | smoke+ | complete | testing-auth-session-path |
 | 3 | Recipe graph UI | Render grafu na seedach (#2); inventarze w UI tylko jeśli unit nie wystarczy | #2, #4 | smoke+ | complete | testing-recipe-graph-ui |
 | 4 | Quality-gates wiring | CI blokuje regresję: unit + smoke/e2e na PR | cross-cutting | gates | not started | — |
+| 5 | Fridge pantry + matched feed | CRUD lodówki + soft-sort/missing na `/feed` (#7,#8) | #7, #8 | unit, smoke | in progress | fridge-pantry-filter |
 
 ## 4. Stack
 
@@ -77,8 +82,8 @@ The classic test base for this project. AI-native tools (if any) carry a
 
 | Layer | Tool | Version | Notes |
 |-------|------|---------|-------|
-| unit | node:test | present | Derive inventories (#4); `npm run test:unit`; CI `ci` job. Vitest = optional DX only — **not** required to close Phase 1 risks |
-| integration / smoke | `scripts/smoke.mjs` | present | Auth/gate/feed/detail HTTP; CI już odpala smoke |
+| unit | node:test | present | Derive inventories (#4) + pantry match/sort (#8); `npm run test:unit`; CI `ci` job. Vitest = optional DX only — **not** required to close Phase 1 risks |
+| integration / smoke | `scripts/smoke.mjs` | present | Auth/gate/feed/detail/pantry-match HTTP; CI już odpala smoke |
 | e2e | Playwright | none yet | Risk #1/#2 closed with smoke+ (Phase 2–3); Playwright only if a later phase needs client-only browser UX |
 | accessibility | none yet | — | nie w tym rolloutcie; re-evaluate if a later phase requires a11y tree proof |
 | AI-native | none | n/a | nie rekomendowane ponad deterministyczny sygnał |
@@ -95,7 +100,7 @@ The classic test base for this project. AI-native tools (if any) carry a
 |------|-------|-----------|---------|
 | lint | local + CI | required | syntactic drift |
 | unit | local + CI | required after §3 Phase 1 | derive / logic regressions (#4) |
-| smoke (integration HTTP) | local + CI | required (already); extend in Phase 1–3 | gate, feed, auth session, graph detail body (#1,#2,#3,#5,#6); thin #4 wire when needed |
+| smoke (integration HTTP) | local + CI | required (already); extend in Phase 1–3 + pantry (#7/#8 via fridge-pantry-filter) | gate, feed, auth session, graph detail, pantry match body (#1,#2,#3,#5,#6,#8); thin #4 wire when needed |
 | e2e on critical flows | CI on PR | optional until a phase adds real browser UX | graph #2 closed by smoke+ body markers (Phase 3); Playwright not required for SSR-visible stages/edges/joins |
 | pre-prod smoke | between merge + prod | optional | environment-specific failures |
 
@@ -107,11 +112,11 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.1 Adding a unit test
 
-- **When**: inventory / DTO logic (derive from graph nodes+edges → ingredients, tools, skills). Prefer unit over UI or smoke for pure transforms (#4).
-- **Runner**: `node:test` via `npm run test:unit`. Do not add Vitest just to close Phase 1 risks (optional DX later).
+- **When**: inventory / DTO logic (derive from graph nodes+edges → ingredients, tools, skills). Prefer unit over UI or smoke for pure transforms (#4). Also pantry normalize/match/sort pure helpers (#8).
+- **Runner**: `node:test` via `npm run test:unit` (includes `derive-inventories.test.ts` and `pantry-match.test.ts`). Do not add Vitest just to close Phase 1 risks (optional DX later).
 - **Oracle**: hand-transcribe expected literals from seed/fixtures (labels, amounts, units, notes, positions; tools/skills as explicit sorted unions). Empty inventories = assert `[]` (explicit none). Never call the SUT to build the expected value (no implementation mirror).
 - **CI**: the `ci` job runs `npm run test:unit`; keep that wired when adding cases under the same runner.
-- **Reference**: existing derive inventory suite under `src/lib/services/` (scrambled-eggs seed oracle + empty `[]` case).
+- **Reference**: existing derive inventory suite and pantry-match suite under `src/lib/services/` (scrambled-eggs seed oracle + empty `[]` case; Eggs normalize / remis sort).
 
 ### 6.2 Adding an integration / smoke check
 
@@ -119,7 +124,8 @@ the relevant rollout phase ships; before that, the sub-section reads
 - **Anon gate (#5)**: GET gated path → `302` + `Location` toward sign-in. No e2e; no body read required for denial.
 - **Signed+ToS feed (#6)**: after session, GET `/feed` with `readBody: true` → `200` and body includes catalog markers (e.g. `href="/recipes/"`); exclude empty/error headings (`Feed unavailable`, `No recipes yet`). Status alone is not enough.
 - **Signed−ToS (#3)**: after a valid session, strip the profile (Admin) then GET `/feed` → redirect with `terms_required`. Automate this step; do not leave it manual-only.
-- Prefer extending smoke for new gate/feed/auth-session/graph-detail HTTP assertions (incl. SSR body markers) over Playwright unless client-only browser UX is required (§6.3; §6.4).
+- **Pantry + matched feed (#8)**: after signed catalog feed, POST `/api/pantry/add` form `label=Eggs` → `302` `/feed`; GET `/feed` `readBody: true` → `data-pantry-match` / `data-missing-count` + „To buy” / missing labels vs hand seed oracle; optional POST `/api/pantry/delete` cleanup then assert match markers gone. Prefer stable data attributes / copy over full HTML snapshots.
+- Prefer extending smoke for new gate/feed/auth-session/graph-detail/pantry HTTP assertions (incl. SSR body markers) over Playwright unless client-only browser UX is required (§6.3; §6.4).
 
 ### 6.3 Adding an e2e test / auth-session smoke+ / graph-detail smoke+
 
@@ -149,6 +155,7 @@ Risk #1 (magic-link session) and Risk #2 (recipe graph on detail) do **not** req
 - **2026-11-25 — §3 Phase 1 (Critical-path foundation):** shipped `node:test` derive seed-oracle + empty `[]` (`npm run test:unit` in CI); smoke patterns for anon 302, signed+ToS feed body/catalog, and signed−ToS `terms_required`. Vitest not introduced.
 - **2026-11-25 — §3 Phase 2 (Auth session path):** shipped Risk #1 smoke+ — empty/garbage `token_hash` callback negatives (error Location + `/feed` still 302) then OTP + Admin `generateLink` → gated `/feed` without mailbox UI. Playwright not introduced; do not assert API error on bad `redirectTo` (silent `site_url` fallback). Patterns in §6.3.
 - **2026-11-26 — §3 Phase 3 (Recipe graph UI):** shipped Risk #2/#4 smoke+ patterns without Playwright — signed `GET /recipes/weeknight-pasta` with `readBody: true` asserts stages, labeled join edges, `data-parallel-join` / `data-join-cue`, plus hand-oracle inventory body markers (no derive-in-test). Playwright remains deferred unless client-only UX is in scope. Patterns in §6.3.
+- **2026-11-26 — §3 Phase 5 (Fridge pantry + matched feed):** Risks #7/#8 via `fridge-pantry-filter` — unit `pantry-match.test.ts` in `npm run test:unit`; smoke after session POSTs pantry add `Eggs`, asserts feed `data-pantry-match` / `data-missing-count` + „To buy” / missing labels, then delete cleanup restores untargeted feed. Ownership (#7) stays RLS + handler fail-closed (manual/RLS spot-check); smoke proves signed CRUD + match wire, not cross-user leakage. Patterns in §6.2.
 
 ## 7. What We Deliberately Don't Test
 
@@ -157,7 +164,7 @@ contributors should respect these unless the underlying assumption changes.
 
 - **Q5 skipped** — no explicit exclusions from interview. Default negative space from PRD Non-Goals / challenger:
   - **Inbucket / UI skrzynki mailowej** — delivery maila jest zewnętrzna; sesję weryfikujemy przez callback/Admin `generateLink` (risk #1 guidance). Re-evaluate jeśli produkt wymaga dowodu „mail w skrzynce”.
-  - **Parkowane non-goals** (FR-008 search, social, OAuth, favorites) — poza MVP. Re-evaluate gdy roadmap je odparkowuje.
+  - **Parkowane non-goals** (free-text search, social, OAuth, favorites) — poza MVP. **FR-008/009 pantry + feed match** covered as Risks #7/#8 (§2) and §3 Phase 5 (`fridge-pantry-filter`) — no longer parked.
   - **Placeholder marketing / `/terms` copy** — nie chroni top risks. Re-evaluate jeśli terms stanie się flow re-accept.
 
 ## 8. Freshness Ledger

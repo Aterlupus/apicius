@@ -163,7 +163,7 @@ Manual flow:
 | `/auth/confirm`   | Confirm Continue page (`token_hash`); POSTs to callback                                  |
 | `/auth/callback`  | Completes OTP (`token_hash`) or PKCE `code`; upserts terms on `profiles` when pending    |
 | `/terms`          | Terms of service placeholder                                                             |
-| `/feed`           | Product recipe feed (requires session + accepted terms; else `/auth/signin`); post-login landing |
+| `/feed`           | Product recipe feed (requires session + accepted terms; else `/auth/signin`); post-login landing. Signed-in users also get fridge pantry CRUD + soft-sorted match/missing on cards |
 | `/recipes/[slug]` | Gated recipe graph detail opened from feed cards (session + accepted terms; else `/auth/signin`) |
 | `/dashboard`      | Example protected page (requires session + accepted terms; else `/auth/signin`)          |
 
@@ -191,7 +191,7 @@ Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or
 
 ## Smoke test
 
-`scripts/smoke.mjs` walks the magic-link + terms auth flow over HTTP without a human mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` with `token_hash` → `/feed` → seed recipe detail (`/recipes/scrambled-eggs`) and dashboard gate checks → sign-out. It imports `@supabase/supabase-js` only for the Admin call.
+`scripts/smoke.mjs` walks the magic-link + terms auth flow over HTTP without a human mailbox: request link with terms → Admin `generateLink` → `POST /auth/callback` with `token_hash` → `/feed` → pantry add/match markers → seed recipe detail and dashboard gate checks → sign-out. It imports `@supabase/supabase-js` only for the Admin call.
 
 Run it against the dev server or the production preview after dependency upgrades:
 
