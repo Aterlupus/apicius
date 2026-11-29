@@ -1,8 +1,9 @@
 ---
 project: Apicius
-version: 1
+version: 2
 status: draft
 created: 2026-09-28
+updated: 2026-11-26
 context_type: greenfield
 product_type: web-app
 target_scale:
@@ -33,10 +34,11 @@ Scale note (100× handful of users): social proof (“I cooked this”) becomes 
 - An authenticated user opens a simple untargeted feed, opens a recipe, and sees it as a readable graph with exposed ingredients, culinary tools, and required skills/techniques — enough to cook from without reconstructing the plan from prose.
 
 ### Secondary
-- Simple search / filter by ingredient or technique (nice-to-have for first ship; not required to prove the product works).
+- An authenticated user manages a personal pantry (“what’s in the fridge”) and sees the feed ranked or filtered by how well each recipe matches what they have — enough to pick something cookable tonight without a free-text search box.
 
 ### Guardrails
 - Account privacy: magic-link sign-in only grants access for the intended email; no cross-user session leakage.
+- Pantry privacy: each user only reads and writes their own pantry items.
 - Graph readability on any resolution: the recipe graph remains usable (legible, navigable) across viewport sizes — including phone while cooking.
 
 ## User Stories
@@ -46,6 +48,12 @@ Scale note (100× handful of users): social proof (“I cooked this”) becomes 
 - **Given** the user has an email address and is not signed in
 - **When** they sign in via magic link, accept the terms of service, open the feed, and open a recipe
 - **Then** they see that recipe as a readable graph with exposed ingredients, culinary tools, and required skills/techniques
+
+### US-02: From fridge to a matching recipe
+
+- **Given** the user is signed in and has accepted the terms
+- **When** they add, edit, or remove items in their pantry and open the feed
+- **Then** they see recipes ordered or filtered by match against their pantry (and can still open a recipe as a readable graph)
 
 ## Functional Requirements
 
@@ -69,30 +77,35 @@ Scale note (100× handful of users): social proof (“I cooked this”) becomes 
 - FR-007: Authenticated user can see the culinary skills/techniques required for the open recipe (e.g. whether demi-glace is a prerequisite). Priority: must-have
   > Socrates: Added in Phase 5 as core value, not only graph edge labels. Counter-argument considered: expands MVP surface beyond ingredients/tools. Resolution: kept as must-have — skills are part of what the cook must know before starting.
 
-### Search (Secondary)
-- FR-008: Authenticated user can search or filter recipes by ingredient or technique. Priority: nice-to-have
-  > Socrates: No counter-argument; it stands as nice-to-have.
+### Pantry and feed match (Secondary → now in scope for next milestone)
+- FR-008: Authenticated user can create, read, update, and delete personal pantry items (“what’s in the fridge”). Priority: must-have for M-2
+  > Socrates: Counter-argument considered: free-text search on the catalog without a pantry. Resolution: pantry is the domain object — it gives real CRUD and grounds filter/match in “what I have,” which is the supporting pain in the vision. Free-text search by arbitrary ingredient/technique stays deferred.
+- FR-009: Authenticated user sees the recipe feed filtered or ranked by how well each recipe’s ingredients match their pantry. Priority: must-have for M-2
+  > Socrates: Counter-argument considered: show a static “coverage %” only on detail. Resolution: feed-level match is the decision aid for “what can I cook tonight”; keep matching simple (label overlap / coverage score), not ML ranking or synonym graphs.
 
 ## Non-Functional Requirements
 
 - Magic-link sign-in grants access only for the intended email; sessions do not leak across users.
+- Pantry rows are scoped to the owning user; no cross-user pantry reads or writes.
 - The recipe graph remains usable (legible and navigable) across viewport sizes, including a phone while cooking.
-- After sign-in, the first recipes in the feed appear without a long wait (user-perceived load on the order of a few seconds). Feed ranking may stay trivial/untargeted in MVP.
+- After sign-in, the first recipes in the feed appear without a long wait (user-perceived load on the order of a few seconds). When a pantry exists, match ranking may reorder the same catalog without adding a long wait.
 - A magic link is only valid within a bounded time window; an expired or already-used link does not sign the user in.
 
 ## Business Logic
 
 The application presents a recipe as a readable graph and explicitly surfaces the ingredients, culinary tools, and skills/techniques the cook needs — including whether a technique such as demi-glace is a prerequisite.
 
-The cook’s input is choosing a recipe (from the feed or later search). The application’s output is a structured plan: the graph for the whole procedure, plus three clear inventories — ingredients (with quantities), utensils, and required skills — so the cook can judge readiness before starting.
+The cook’s input is choosing a recipe (from the feed, optionally guided by pantry match). The application’s output is a structured plan: the graph for the whole procedure, plus three clear inventories — ingredients (with quantities), utensils, and required skills — so the cook can judge readiness before starting.
 
-The user meets this rule on the recipe detail view after opening an item from the feed: the graph is the primary representation; the inventories sit alongside it rather than buried in prose.
+When the cook maintains a pantry, the application additionally decides which catalog recipes fit what they have: it compares pantry item labels to each recipe’s derived ingredient inventory and surfaces a simple coverage signal on the feed (e.g. matched count or score). Empty pantry → untargeted feed (same as US-01).
+
+The user meets the graph rule on the recipe detail view after opening an item from the feed: the graph is the primary representation; the inventories sit alongside it rather than buried in prose.
 
 ## Access Control
 
 Multi-user web app. Sign-in via magic link (passwordless email). Email+password and OAuth are out of MVP scope (deferred to a fuller auth set later).
 
-Flat model: every authenticated user has the same capabilities. No admin/member/guest roles in MVP.
+Flat capability model: every authenticated user has the same product capabilities. Pantry data is per-user (owner-scoped). No admin/member/guest roles in MVP.
 
 Unauthenticated users cannot use gated product flows (exact public landing vs redirect — see Open Questions).
 
@@ -101,7 +114,8 @@ Unauthenticated users cannot use gated product flows (exact public landing vs re
 - Social / progress features (brag posts, comments, photos of cooked dishes) — deferred until scale makes them meaningful.
 - User-generated recipes and the moderation they require — seed/catalog content only for MVP.
 - Full auth set (email+password, OAuth) — magic link only in MVP.
-- Targeted / ML feed ranking — keep a simple untargeted algorithm.
+- Free-text catalog search by arbitrary ingredient or technique string — deferred; pantry match covers the “what I have” path.
+- Targeted / ML feed ranking or synonym/ontology matching — keep pantry match deterministic and simple.
 - Ambition / skill-progression product tracks — graph foundation first; structured growth later.
 - Favorites and “cooked” status — out of first ship.
 - Offline-first — not a quality target for MVP.
