@@ -1,7 +1,7 @@
 ---
 change_id: pantry-rename-ui
 title: Inline rename for pantry items on feed
-status: implementing
+status: implemented
 created: 2026-11-29
 updated: 2026-11-29
 archived_at: null

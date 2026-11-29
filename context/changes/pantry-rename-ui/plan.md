@@ -208,13 +208,13 @@ existing pantry update route.
 
 #### Automated
 
-- [x] 1.1 Lint passes: `npm run lint`
-- [x] 1.2 Astro type/app check passes: `npx astro check`
+- [x] 1.1 Lint passes: `npm run lint` — 3b7a8f5
+- [x] 1.2 Astro type/app check passes: `npx astro check` — 3b7a8f5
 
 #### Manual
 
-- [x] 1.3 Double-click enters inline edit mode with focus on `/feed`
-- [x] 1.4 `Enter` and `blur` each save once and show the renamed label after reload
-- [x] 1.5 `Escape` cancels editing and restores the original label without saving
-- [x] 1.6 Duplicate normalized rename shows the existing pantry error without misleading saved UI
-- [x] 1.7 Feed matching still updates correctly after rename-triggered reload
+- [x] 1.3 Double-click enters inline edit mode with focus on `/feed` — 3b7a8f5
+- [x] 1.4 `Enter` and `blur` each save once and show the renamed label after reload — 3b7a8f5
+- [x] 1.5 `Escape` cancels editing and restores the original label without saving — 3b7a8f5
+- [x] 1.6 Duplicate normalized rename shows the existing pantry error without misleading saved UI — 3b7a8f5
+- [x] 1.7 Feed matching still updates correctly after rename-triggered reload — 3b7a8f5
