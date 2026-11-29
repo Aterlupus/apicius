@@ -339,9 +339,9 @@ New table only; no backfill. Local: apply migration / `supabase db reset`. No pr
 
 #### Automated
 
-- [x] 4.1 Smoke passes including pantry CRUD + match markers
-- [x] 4.2 Lint, unit, build, smoke green in CI-equivalent local run
+- [x] 4.1 Smoke passes including pantry CRUD + match markers — 8407df3
+- [x] 4.2 Lint, unit, build, smoke green in CI-equivalent local run — 8407df3
 
 #### Manual
 
-- [x] 4.3 End-to-end US-02 feel-check + RLS spot-check across users
+- [x] 4.3 End-to-end US-02 feel-check + RLS spot-check across users — 8407df3

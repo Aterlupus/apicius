@@ -1,9 +1,9 @@
 ---
 change_id: fridge-pantry-filter
 title: Manage fridge items and filter the feed by pantry match
-status: implementing
+status: implemented
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-29
 archived_at: null
 ---
 
