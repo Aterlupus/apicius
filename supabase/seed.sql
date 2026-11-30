@@ -1,5 +1,6 @@
--- Recipe catalog seed (F-01 / recipe-graph-seed Phase 3).
--- Stable slugs: scrambled-eggs, weeknight-pasta, garlic-butter-toast.
+-- Recipe catalog seed (F-01 / recipe-graph-seed Phase 3 + feed load-more).
+-- 15 recipes so /feed (FEED_PAGE_SIZE=6) has multiple pages.
+-- Core topology oracles: scrambled-eggs, weeknight-pasta, garlic-butter-toast.
 -- Identity PKs are resolved via CTE RETURNING + position joins (never hardcoded).
 
 -- =============================================================================
@@ -200,6 +201,516 @@ edges as (
       -- parallel join into finished toast
       (3, 5, 'Spread while warm'::text, array['butter knife']::text[], array[]::text[], 3),
       (4, 5, 'Finish with garlic butter'::text, array[]::text[], array[]::text[], 4)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- =============================================================================
+-- Catalog fillers (linear / short graphs) — enough rows for feed pagination.
+-- =============================================================================
+
+-- 4. avocado-toast
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'avocado-toast',
+    'Avocado Toast',
+    'Mash avocado on toasted bread with lemon and salt.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Bread'::text, 2::numeric, 'slices'::text, null::text, 0),
+      ('ingredient'::text, 'Avocado'::text, 1::numeric, 'pc'::text, 'Ripe'::text, 1),
+      ('ingredient'::text, 'Lemon'::text, 0.5::numeric, 'pc'::text, null::text, 2),
+      ('ingredient'::text, 'Salt'::text, 1::numeric, 'pinch'::text, null::text, 3),
+      ('stage'::text, 'Toasted bread'::text, null::numeric, null::text, null::text, 4),
+      ('stage'::text, 'Mashed avocado'::text, null::numeric, null::text, null::text, 5),
+      ('stage'::text, 'Finished toast'::text, null::numeric, null::text, null::text, 6)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 4, 'Toast'::text, array['toaster']::text[], array[]::text[], 0),
+      (1, 5, 'Mash'::text, array['bowl', 'fork']::text[], array['mash']::text[], 1),
+      (2, 5, 'Squeeze lemon'::text, array[]::text[], array[]::text[], 2),
+      (3, 5, 'Season'::text, array[]::text[], array[]::text[], 3),
+      (4, 6, 'Spread avocado'::text, array['knife']::text[], array[]::text[], 4),
+      (5, 6, 'Top the toast'::text, array[]::text[], array['assemble']::text[], 5)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 5. oatmeal-bowl
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'oatmeal-bowl',
+    'Oatmeal Bowl',
+    'Stovetop oats finished with banana and honey.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Rolled oats'::text, 80::numeric, 'g'::text, null::text, 0),
+      ('ingredient'::text, 'Milk'::text, 250::numeric, 'ml'::text, 'Or water'::text, 1),
+      ('ingredient'::text, 'Banana'::text, 1::numeric, 'pc'::text, 'Sliced'::text, 2),
+      ('ingredient'::text, 'Honey'::text, 1::numeric, 'tbsp'::text, null::text, 3),
+      ('stage'::text, 'Cooked oats'::text, null::numeric, null::text, null::text, 4),
+      ('stage'::text, 'Finished bowl'::text, null::numeric, null::text, null::text, 5)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 4, 'Simmer oats'::text, array['saucepan', 'spoon']::text[], array['simmer']::text[], 0),
+      (1, 4, 'Add liquid'::text, array[]::text[], array[]::text[], 1),
+      (4, 5, 'Bowl up'::text, array['bowl']::text[], array[]::text[], 2),
+      (2, 5, 'Top with banana'::text, array['knife']::text[], array[]::text[], 3),
+      (3, 5, 'Drizzle honey'::text, array[]::text[], array[]::text[], 4)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 6. grilled-cheese
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'grilled-cheese',
+    'Grilled Cheese',
+    'Crispy sandwich with melted cheddar.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Bread'::text, 2::numeric, 'slices'::text, null::text, 0),
+      ('ingredient'::text, 'Cheddar'::text, 60::numeric, 'g'::text, 'Sliced'::text, 1),
+      ('ingredient'::text, 'Butter'::text, 15::numeric, 'g'::text, null::text, 2),
+      ('stage'::text, 'Assembled sandwich'::text, null::numeric, null::text, null::text, 3),
+      ('stage'::text, 'Grilled sandwich'::text, null::numeric, null::text, 'Golden both sides'::text, 4)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 3, 'Layer bread'::text, array[]::text[], array[]::text[], 0),
+      (1, 3, 'Add cheese'::text, array[]::text[], array[]::text[], 1),
+      (2, 4, 'Butter the pan'::text, array['skillet']::text[], array[]::text[], 2),
+      (3, 4, 'Grill until melted'::text, array['spatula']::text[], array['grill']::text[], 3)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 7. tomato-soup
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'tomato-soup',
+    'Tomato Soup',
+    'Quick blended tomato soup with onion and stock.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Canned tomatoes'::text, 400::numeric, 'g'::text, null::text, 0),
+      ('ingredient'::text, 'Onion'::text, 1::numeric, 'pc'::text, 'Chopped'::text, 1),
+      ('ingredient'::text, 'Vegetable stock'::text, 300::numeric, 'ml'::text, null::text, 2),
+      ('ingredient'::text, 'Olive oil'::text, 1::numeric, 'tbsp'::text, null::text, 3),
+      ('stage'::text, 'Softened aromatics'::text, null::numeric, null::text, null::text, 4),
+      ('stage'::text, 'Simmered soup'::text, null::numeric, null::text, null::text, 5),
+      ('stage'::text, 'Blended soup'::text, null::numeric, null::text, null::text, 6)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (3, 4, 'Warm oil'::text, array['pot']::text[], array[]::text[], 0),
+      (1, 4, 'Sweat onion'::text, array['knife']::text[], array['sauté']::text[], 1),
+      (0, 5, 'Add tomatoes'::text, array[]::text[], array[]::text[], 2),
+      (2, 5, 'Add stock and simmer'::text, array['wooden spoon']::text[], array['simmer']::text[], 3),
+      (4, 5, 'Combine base'::text, array[]::text[], array[]::text[], 4),
+      (5, 6, 'Blend smooth'::text, array['blender']::text[], array['blend']::text[], 5)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 8. greek-salad
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'greek-salad',
+    'Greek Salad',
+    'No-cook salad with cucumber, tomato, feta, and olives.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Cucumber'::text, 1::numeric, 'pc'::text, null::text, 0),
+      ('ingredient'::text, 'Tomato'::text, 2::numeric, 'pcs'::text, null::text, 1),
+      ('ingredient'::text, 'Feta'::text, 100::numeric, 'g'::text, null::text, 2),
+      ('ingredient'::text, 'Olives'::text, 50::numeric, 'g'::text, 'Kalamata'::text, 3),
+      ('ingredient'::text, 'Olive oil'::text, 2::numeric, 'tbsp'::text, null::text, 4),
+      ('stage'::text, 'Chopped vegetables'::text, null::numeric, null::text, null::text, 5),
+      ('stage'::text, 'Dressed salad'::text, null::numeric, null::text, null::text, 6)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 5, 'Dice cucumber'::text, array['knife', 'cutting board']::text[], array['chop']::text[], 0),
+      (1, 5, 'Chop tomato'::text, array['knife']::text[], array['chop']::text[], 1),
+      (5, 6, 'Toss vegetables'::text, array['bowl']::text[], array[]::text[], 2),
+      (2, 6, 'Add feta'::text, array[]::text[], array[]::text[], 3),
+      (3, 6, 'Add olives'::text, array[]::text[], array[]::text[], 4),
+      (4, 6, 'Dress with oil'::text, array[]::text[], array[]::text[], 5)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 9. fried-rice
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'fried-rice',
+    'Fried Rice',
+    'Weeknight fried rice with egg, peas, and soy.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Cooked rice'::text, 300::numeric, 'g'::text, 'Day-old preferred'::text, 0),
+      ('ingredient'::text, 'Eggs'::text, 2::numeric, 'pcs'::text, null::text, 1),
+      ('ingredient'::text, 'Frozen peas'::text, 80::numeric, 'g'::text, null::text, 2),
+      ('ingredient'::text, 'Soy sauce'::text, 2::numeric, 'tbsp'::text, null::text, 3),
+      ('ingredient'::text, 'Neutral oil'::text, 1::numeric, 'tbsp'::text, null::text, 4),
+      ('stage'::text, 'Scrambled egg'::text, null::numeric, null::text, null::text, 5),
+      ('stage'::text, 'Fried rice'::text, null::numeric, null::text, null::text, 6)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (4, 5, 'Heat oil'::text, array['wok']::text[], array[]::text[], 0),
+      (1, 5, 'Scramble eggs'::text, array['spatula']::text[], array['scramble']::text[], 1),
+      (0, 6, 'Add rice'::text, array[]::text[], array['stir-fry']::text[], 2),
+      (2, 6, 'Add peas'::text, array[]::text[], array[]::text[], 3),
+      (3, 6, 'Season with soy'::text, array[]::text[], array[]::text[], 4),
+      (5, 6, 'Fold in egg'::text, array['spatula']::text[], array['combine']::text[], 5)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 10. banana-pancakes
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'banana-pancakes',
+    'Banana Pancakes',
+    'Two-ingredient style pancakes with flour for structure.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Banana'::text, 2::numeric, 'pcs'::text, 'Ripe'::text, 0),
+      ('ingredient'::text, 'Eggs'::text, 2::numeric, 'pcs'::text, null::text, 1),
+      ('ingredient'::text, 'Flour'::text, 40::numeric, 'g'::text, null::text, 2),
+      ('stage'::text, 'Batter'::text, null::numeric, null::text, null::text, 3),
+      ('stage'::text, 'Cooked pancakes'::text, null::numeric, null::text, null::text, 4)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 3, 'Mash banana'::text, array['bowl', 'fork']::text[], array['mash']::text[], 0),
+      (1, 3, 'Beat in eggs'::text, array['whisk']::text[], array['whisk']::text[], 1),
+      (2, 3, 'Fold in flour'::text, array[]::text[], array[]::text[], 2),
+      (3, 4, 'Cook pancakes'::text, array['nonstick pan', 'spatula']::text[], array['fry']::text[], 3)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 11. hummus-wrap
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'hummus-wrap',
+    'Hummus Wrap',
+    'No-cook wrap with hummus, greens, and cucumber.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Tortilla'::text, 1::numeric, 'pc'::text, null::text, 0),
+      ('ingredient'::text, 'Hummus'::text, 80::numeric, 'g'::text, null::text, 1),
+      ('ingredient'::text, 'Lettuce'::text, 2::numeric, 'leaves'::text, null::text, 2),
+      ('ingredient'::text, 'Cucumber'::text, 0.25::numeric, 'pc'::text, 'Sliced'::text, 3),
+      ('stage'::text, 'Spread tortilla'::text, null::numeric, null::text, null::text, 4),
+      ('stage'::text, 'Rolled wrap'::text, null::numeric, null::text, null::text, 5)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 4, 'Warm tortilla'::text, array[]::text[], array[]::text[], 0),
+      (1, 4, 'Spread hummus'::text, array['knife']::text[], array[]::text[], 1),
+      (2, 5, 'Add lettuce'::text, array[]::text[], array[]::text[], 2),
+      (3, 5, 'Add cucumber'::text, array['knife']::text[], array[]::text[], 3),
+      (4, 5, 'Roll tightly'::text, array[]::text[], array['assemble']::text[], 4)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 12. roast-chicken-thighs
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'roast-chicken-thighs',
+    'Roast Chicken Thighs',
+    'Oven-roasted thighs with garlic and olive oil.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Chicken thighs'::text, 4::numeric, 'pcs'::text, 'Bone-in'::text, 0),
+      ('ingredient'::text, 'Olive oil'::text, 2::numeric, 'tbsp'::text, null::text, 1),
+      ('ingredient'::text, 'Garlic'::text, 3::numeric, 'cloves'::text, null::text, 2),
+      ('ingredient'::text, 'Salt'::text, 1::numeric, 'tsp'::text, null::text, 3),
+      ('stage'::text, 'Seasoned thighs'::text, null::numeric, null::text, null::text, 4),
+      ('stage'::text, 'Roasted thighs'::text, null::numeric, null::text, 'Crispy skin'::text, 5)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 4, 'Pat dry'::text, array['paper towel']::text[], array[]::text[], 0),
+      (1, 4, 'Coat with oil'::text, array['bowl']::text[], array[]::text[], 1),
+      (2, 4, 'Add garlic'::text, array['knife']::text[], array['mince']::text[], 2),
+      (3, 4, 'Season'::text, array[]::text[], array[]::text[], 3),
+      (4, 5, 'Roast hot'::text, array['sheet pan', 'oven']::text[], array['roast']::text[], 4)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 13. veggie-stir-fry
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'veggie-stir-fry',
+    'Veggie Stir Fry',
+    'Fast skillet vegetables with garlic and soy.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Broccoli'::text, 200::numeric, 'g'::text, 'Florets'::text, 0),
+      ('ingredient'::text, 'Bell pepper'::text, 1::numeric, 'pc'::text, 'Sliced'::text, 1),
+      ('ingredient'::text, 'Garlic'::text, 2::numeric, 'cloves'::text, null::text, 2),
+      ('ingredient'::text, 'Soy sauce'::text, 2::numeric, 'tbsp'::text, null::text, 3),
+      ('ingredient'::text, 'Neutral oil'::text, 1::numeric, 'tbsp'::text, null::text, 4),
+      ('stage'::text, 'Hot skillet'::text, null::numeric, null::text, null::text, 5),
+      ('stage'::text, 'Stir-fried vegetables'::text, null::numeric, null::text, 'Crisp-tender'::text, 6)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (4, 5, 'Heat oil'::text, array['wok']::text[], array[]::text[], 0),
+      (2, 5, 'Sauté garlic'::text, array[]::text[], array['sauté']::text[], 1),
+      (0, 6, 'Add broccoli'::text, array['spatula']::text[], array['stir-fry']::text[], 2),
+      (1, 6, 'Add pepper'::text, array[]::text[], array[]::text[], 3),
+      (3, 6, 'Splash soy'::text, array[]::text[], array[]::text[], 4),
+      (5, 6, 'Toss together'::text, array[]::text[], array['combine']::text[], 5)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 14. yogurt-parfait
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'yogurt-parfait',
+    'Yogurt Parfait',
+    'Layered yogurt with granola and berries.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Greek yogurt'::text, 200::numeric, 'g'::text, null::text, 0),
+      ('ingredient'::text, 'Granola'::text, 40::numeric, 'g'::text, null::text, 1),
+      ('ingredient'::text, 'Berries'::text, 80::numeric, 'g'::text, null::text, 2),
+      ('stage'::text, 'Layered parfait'::text, null::numeric, null::text, null::text, 3)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (0, 3, 'Spoon yogurt'::text, array['glass']::text[], array[]::text[], 0),
+      (1, 3, 'Add granola'::text, array[]::text[], array[]::text[], 1),
+      (2, 3, 'Top with berries'::text, array[]::text[], array['assemble']::text[], 2)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- 15. black-bean-tacos
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'black-bean-tacos',
+    'Black Bean Tacos',
+    'Warm tortillas filled with spiced black beans and salsa.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Corn tortillas'::text, 4::numeric, 'pcs'::text, null::text, 0),
+      ('ingredient'::text, 'Black beans'::text, 250::numeric, 'g'::text, 'Drained'::text, 1),
+      ('ingredient'::text, 'Cumin'::text, 1::numeric, 'tsp'::text, null::text, 2),
+      ('ingredient'::text, 'Salsa'::text, 80::numeric, 'g'::text, null::text, 3),
+      ('stage'::text, 'Seasoned beans'::text, null::numeric, null::text, null::text, 4),
+      ('stage'::text, 'Filled tacos'::text, null::numeric, null::text, null::text, 5)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      (1, 4, 'Warm beans'::text, array['saucepan']::text[], array[]::text[], 0),
+      (2, 4, 'Season with cumin'::text, array['spoon']::text[], array[]::text[], 1),
+      (0, 5, 'Warm tortillas'::text, array['skillet']::text[], array[]::text[], 2),
+      (4, 5, 'Fill with beans'::text, array[]::text[], array['assemble']::text[], 3),
+      (3, 5, 'Top with salsa'::text, array[]::text[], array[]::text[], 4)
   ) as e (from_pos, to_pos, label, tools, skills, position)
   join nodes n_from on n_from.position = e.from_pos
   join nodes n_to on n_to.position = e.to_pos

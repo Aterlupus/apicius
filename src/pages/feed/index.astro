@@ -1,12 +1,12 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
-import RecipeFeed from "@/components/RecipeFeed.astro";
+import RecipeFeed from "@/components/RecipeFeed";
 import PantryPanel from "@/components/pantry/PantryPanel";
 import { createClient } from "@/lib/supabase";
-import { listIngredientLabelsByRecipeIds, listRecipes } from "@/lib/services/recipes";
-import { matchPantryToRecipe, sortMatchedFeedCards } from "@/lib/services/pantry-match";
+import { enrichFeedRecipes, FEED_PAGE_SIZE, paginateFeed } from "@/lib/services/feed";
 import { listPantry } from "@/lib/services/pantry";
+import { listRecipes } from "@/lib/services/recipes";
 import type { PantryItem, RecipeFeedCard, RecipeSummary } from "@/types";
 
 export const prerender = false;
@@ -15,6 +15,7 @@ type FeedMode = "ok" | "empty" | "error";
 
 let mode: FeedMode = "error";
 let recipes: (RecipeSummary | RecipeFeedCard)[] = [];
+let hasMore = false;
 let pantryItems: PantryItem[] = [];
 let pantryLoadError: string | null = null;
 
@@ -23,42 +24,26 @@ const client = createClient(Astro.request.headers, Astro.cookies);
 
 if (client) {
   try {
-    recipes = await listRecipes(client);
-    mode = recipes.length === 0 ? "empty" : "ok";
+    const allRecipes = await listRecipes(client);
+    mode = allRecipes.length === 0 ? "empty" : "ok";
+
+    if (mode === "ok") {
+      try {
+        pantryItems = await listPantry(client);
+      } catch {
+        pantryItems = [];
+        pantryLoadError = "Could not load your fridge. Please try again.";
+      }
+
+      const items = await enrichFeedRecipes(client, allRecipes, pantryItems);
+      const page = paginateFeed(items, 0, FEED_PAGE_SIZE);
+      recipes = page.page;
+      hasMore = page.hasMore;
+    }
   } catch {
     mode = "error";
     recipes = [];
-  }
-
-  try {
-    pantryItems = await listPantry(client);
-  } catch {
-    pantryItems = [];
-    pantryLoadError = "Could not load your fridge. Please try again.";
-  }
-
-  // Non-empty pantry: enrich + soft-sort. Empty pantry keeps listRecipes title→slug order.
-  // Match unavailable (ingredient batch failure) → same untargeted summaries.
-  if (mode === "ok" && pantryItems.length > 0) {
-    try {
-      const ingredientsByRecipeId = await listIngredientLabelsByRecipeIds(
-        client,
-        recipes.map((recipe) => recipe.id),
-      );
-      const pantryLabels = pantryItems.map((item) => item.label);
-      const cards: RecipeFeedCard[] = recipes.map((summary) => {
-        const match = matchPantryToRecipe(pantryLabels, ingredientsByRecipeId.get(summary.id) ?? []);
-        return {
-          ...summary,
-          missingLabels: match.missingLabels,
-          missingCount: match.missingCount,
-          coverage: match.coverage,
-        };
-      });
-      recipes = sortMatchedFeedCards(cards);
-    } catch {
-      // keep untargeted RecipeSummary[] order
-    }
+    hasMore = false;
   }
 }
 ---
@@ -76,7 +61,7 @@ if (client) {
           Feed
         </h1>
         <PantryPanel items={pantryItems} serverError={pantryError ?? pantryLoadError} client:load />
-        <RecipeFeed mode={mode} recipes={recipes} />
+        <RecipeFeed mode={mode} initialRecipes={recipes} pageSize={FEED_PAGE_SIZE} hasMore={hasMore} client:load />
       </div>
     </div>
   </div>

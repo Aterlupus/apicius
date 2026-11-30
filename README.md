@@ -140,6 +140,7 @@ Schema and seed:
 
 - Migrations: `supabase/migrations/`
 - Seed: `supabase/seed.sql` (loaded on `db reset` via `supabase/config.toml`)
+- Feed loads `FEED_PAGE_SIZE` (6) recipes per page with a client **Load more** control
 
 Auth uses Supabase Auth's `auth.users` table; product profile/terms live in `profiles`.
 
@@ -157,6 +158,18 @@ SUPABASE_KEY=<anon-or-publishable-key>
 ```
 
 In the hosted Auth dashboard, allow your production and preview origins (Site URL + Additional Redirect URLs), including `/auth/confirm` and `/auth/callback`. Local `supabase/config.toml` already allows `http://127.0.0.1:4321` and `http://localhost:4321`.
+
+#### Seeding the recipe catalog on production
+
+`supabase db push` applies **migrations only** — it does **not** run `seed.sql`. Local `db reset` is what loads seeds.
+
+On an empty hosted project, run the seed once by hand:
+
+1. Open the Supabase dashboard → **SQL Editor** (or `psql` against the prod DB URL)
+2. Paste the full contents of [`supabase/seed.sql`](supabase/seed.sql) and run it
+3. Confirm ~15 rows in `recipes` (Studio table browser or `select slug from recipes order by title`)
+
+Do not re-run plain seed inserts on a non-empty catalog — `recipes.slug` is unique and the script will fail on conflict. For a wipe-and-reload, truncate `recipes` (cascades to nodes/edges) first, then re-run the seed.
 
 ### Magic-link auth (local email)
 

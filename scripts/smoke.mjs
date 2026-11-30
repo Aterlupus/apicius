@@ -66,13 +66,14 @@ function locationPath(location) {
   }
 }
 
-async function request(path, { method = "GET", form, readBody = false } = {}) {
+async function request(path, { method = "GET", form, readBody = false, headers = {} } = {}) {
   const response = await fetch(BASE_URL + path, {
     method,
     redirect: "manual",
     headers: {
       Cookie: cookieHeader(),
       Origin: BASE_URL,
+      ...headers,
       ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
     },
     body: form ? new URLSearchParams(form).toString() : undefined,
@@ -194,17 +195,34 @@ const steps = [
     { status: 302, location: "/feed" },
   ],
   [
-    "signed feed 200 with catalog markers",
+    "signed feed 200 with catalog markers + load more",
     () => request("/feed", { readBody: true }),
     {
       status: 200,
-      bodyIncludes: ['href="/recipes/'],
+      // First page is title-ordered; FEED_PAGE_SIZE=6 so load-more must show with 15 seeds.
+      bodyIncludes: [
+        'href="/recipes/avocado-toast"',
+        'href="/recipes/garlic-butter-toast"',
+        'data-feed-load-more="true"',
+      ],
       bodyExcludes: ["Feed unavailable", "No recipes yet"],
     },
   ],
-  // Pantry + matched feed (FR-008/009): form add → SSR markers → form delete cleanup.
+  [
+    "feed load-more API page 2 returns later catalog slugs",
+    () =>
+      request("/api/feed/recipes?offset=6&limit=6", {
+        readBody: true,
+        headers: { Accept: "application/json" },
+      }),
+    {
+      status: 200,
+      bodyIncludes: ['"slug":"scrambled-eggs"', '"hasMore":true'],
+    },
+  ],
+  // Pantry + matched feed (FR-008/009): form add → SSR first-page markers → full list via API.
   // Hand oracle with pantry=[Eggs]: scrambled-eggs missing 2 (Butter, Salt); garlic-butter-toast 3;
-  // weeknight-pasta 5. Prefer data-* + stable "To buy" / missing labels over full HTML snapshots.
+  // weeknight-pasta 5. First HTML page is only FEED_PAGE_SIZE cards after soft-sort.
   [
     "pantry add Eggs → redirect /feed",
     () =>
@@ -215,7 +233,7 @@ const steps = [
     { status: 302, location: "/feed" },
   ],
   [
-    "matched feed after Eggs shows pantry match markers",
+    "matched feed first page shows top pantry match markers",
     async () => {
       const actual = await request("/feed", { readBody: true });
       if (typeof actual.body === "string") {
@@ -230,18 +248,33 @@ const steps = [
         'data-pantry-match="true"',
         'data-missing-count="2"',
         'data-missing-count="3"',
-        'data-missing-count="5"',
         "To buy (2)",
         "To buy (3)",
-        "To buy (5)",
         "Salt",
         "Bread",
-        "Spaghetti",
         'href="/recipes/scrambled-eggs"',
-        'href="/recipes/weeknight-pasta"',
         'href="/recipes/garlic-butter-toast"',
+        'data-feed-load-more="true"',
       ],
       bodyExcludes: ["Feed unavailable", "No recipes yet"],
+    },
+  ],
+  [
+    "matched feed API full page includes weeknight-pasta oracle",
+    () =>
+      request("/api/feed/recipes?offset=0&limit=50", {
+        readBody: true,
+        headers: { Accept: "application/json" },
+      }),
+    {
+      status: 200,
+      bodyIncludes: [
+        '"slug":"weeknight-pasta"',
+        '"slug":"scrambled-eggs"',
+        '"missingCount":5',
+        '"missingCount":2',
+        "Spaghetti",
+      ],
     },
   ],
   [

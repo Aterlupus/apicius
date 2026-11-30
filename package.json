@@ -11,7 +11,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
-    "test:unit": "node --experimental-strip-types --test src/lib/services/derive-inventories.test.ts src/lib/services/pantry-match.test.ts"
+    "test:unit": "node --experimental-strip-types --test src/lib/services/derive-inventories.test.ts src/lib/services/pantry-match.test.ts src/lib/services/feed.test.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
