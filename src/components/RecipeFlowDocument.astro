@@ -1,6 +1,6 @@
 ---
 import type { RecipeEdge, RecipeNode } from "@/types";
-import { findParallelJoins, layoutParallelJoinCue, parallelBranchStageIds } from "@/lib/recipe-flow-join";
+import { findParallelJoins, layoutStageDag, parallelBranchStageIds } from "@/lib/recipe-flow-join";
 
 interface Props {
   nodes: RecipeNode[];
@@ -16,6 +16,7 @@ const stages = nodes.filter((node) => node.type === "stage");
 const parallelJoins = findParallelJoins(nodes, edges);
 const joinByStageId = new Map(parallelJoins.map((join) => [join.stageId, join]));
 const branchStageIds = parallelBranchStageIds(parallelJoins);
+const stageDag = parallelJoins.length > 0 ? layoutStageDag(nodes, edges) : null;
 
 function stageAnchorId(id: number): string {
   return `stage-${id}`;
@@ -33,6 +34,11 @@ function quantityLabel(node: RecipeNode): string | null {
 function incomingEdges(stageId: number): RecipeEdge[] {
   return edges.filter((edge) => edge.toNodeId === stageId);
 }
+
+const overviewAria =
+  stageDag != null
+    ? `Recipe stage graph: ${stageDag.nodes.map((n) => n.label).join(", ")}`
+    : "";
 ---
 
 <div class="recipe-flow space-y-6" data-recipe-flow>
@@ -54,6 +60,58 @@ function incomingEdges(stageId: number): RecipeEdge[] {
         ))}
       </ol>
     </nav>
+  ) : null}
+
+  {stageDag ? (
+    <figure class="space-y-2" data-join-cue data-stage-dag="true">
+      <figcaption class="text-xs font-medium tracking-wide text-blue-100/45 uppercase">
+        Parallel paths overview
+      </figcaption>
+      <svg
+        class="h-auto w-full max-w-full text-blue-200/70"
+        viewBox={stageDag.viewBox}
+        role="img"
+        aria-label={overviewAria}
+      >
+        {stageDag.edges.map((edge) => (
+          <path
+            d={edge.pathD}
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            class="opacity-80"
+            data-dag-edge={`${edge.fromId}-${edge.toId}`}
+          />
+        ))}
+        {stageDag.nodes.map((node) => (
+          <a href={`#${stageAnchorId(node.id)}`} data-dag-node={node.id} data-dag-join={node.isJoin ? "true" : undefined}>
+            <title>{node.label}</title>
+            <rect
+              x={node.x}
+              y={node.y}
+              width={node.width}
+              height={node.height}
+              rx="8"
+              class:list={[
+                "stroke-white/20",
+                node.isJoin ? "fill-blue-400/25" : "fill-white/[0.06]",
+              ]}
+              stroke-width="1.25"
+            />
+            <text
+              x={node.x + node.width / 2}
+              y={node.y + node.height / 2 + 4}
+              text-anchor="middle"
+              class:list={[node.isJoin ? "fill-white" : "fill-blue-100/85"]}
+              style="font-size: 11px; font-weight: 600;"
+            >
+              {node.displayLabel}
+            </text>
+          </a>
+        ))}
+      </svg>
+    </figure>
   ) : null}
 
   <label class="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-blue-100/70">
@@ -79,9 +137,6 @@ function incomingEdges(stageId: number): RecipeEdge[] {
         const multiIn = incoming.length > 1;
         const parallelJoin = joinByStageId.get(stage.id);
         const isParallelBranch = branchStageIds.has(stage.id);
-        const joinCue = parallelJoin
-          ? layoutParallelJoinCue(parallelJoin.branchStages.map((branch) => branch.label))
-          : null;
 
         return (
           <section
@@ -109,52 +164,6 @@ function incomingEdges(stageId: number): RecipeEdge[] {
               </h3>
               {stage.note ? <p class="mt-1 text-sm leading-relaxed text-blue-100/50">{stage.note}</p> : null}
             </div>
-
-            {joinCue && parallelJoin ? (
-              <figure class="space-y-2" data-join-cue>
-                <figcaption class="text-xs font-medium tracking-wide text-blue-100/45 uppercase">
-                  Parallel paths join
-                </figcaption>
-                <svg
-                  class="h-auto w-full max-w-md text-blue-200/70"
-                  viewBox={joinCue.viewBox}
-                  role="img"
-                  aria-label={`${parallelJoin.branchStages.map((b) => b.label).join(" and ")} join into ${stage.label}`}
-                >
-                  {joinCue.branches.map((branch) => (
-                    <g>
-                      <text
-                        x={branch.labelX}
-                        y={branch.labelY}
-                        text-anchor={branch.textAnchor}
-                        class="fill-blue-100/80"
-                        style="font-size: 11px; font-weight: 500;"
-                      >
-                        {branch.label}
-                      </text>
-                      <path
-                        d={branch.pathD}
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        class="opacity-80"
-                      />
-                    </g>
-                  ))}
-                  <circle cx={joinCue.joinX} cy={joinCue.joinY} r="3.5" class="fill-blue-300/90" />
-                  <text
-                    x={joinCue.joinX}
-                    y={joinCue.joinY + 16}
-                    text-anchor="middle"
-                    class="fill-white/90"
-                    style="font-size: 10px; font-weight: 600;"
-                  >
-                    {stage.label}
-                  </text>
-                </svg>
-              </figure>
-            ) : null}
 
             {incoming.length === 0 ? (
               <p class="text-sm text-blue-100/50">No incoming steps.</p>

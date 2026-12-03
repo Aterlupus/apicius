@@ -7,23 +7,41 @@ export interface ParallelJoin {
   branchStages: RecipeNode[];
 }
 
-export interface JoinCueBranch {
+export interface StageDagNodeLayout {
+  id: number;
   label: string;
-  labelX: number;
-  labelY: number;
-  textAnchor: "start" | "middle" | "end";
+  /** Possibly truncated label for the box. */
+  displayLabel: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  layer: number;
+  /** True when ≥2 distinct stage predecessors converge here. */
+  isJoin: boolean;
+}
+
+export interface StageDagEdgeLayout {
+  fromId: number;
+  toId: number;
   pathD: string;
 }
 
-/** ViewBox layout for a converging-branch SVG cue. */
-export interface JoinCueLayout {
+/** SSR layout for a cumulative stage→stage DAG overview. */
+export interface StageDagLayout {
   viewBox: string;
   width: number;
   height: number;
-  branches: JoinCueBranch[];
-  joinX: number;
-  joinY: number;
+  nodes: StageDagNodeLayout[];
+  edges: StageDagEdgeLayout[];
 }
+
+const NODE_WIDTH = 128;
+const NODE_HEIGHT = 36;
+const H_GAP = 20;
+const V_GAP = 52;
+const PAD = 20;
+const LABEL_MAX = 18;
 
 /**
  * Stages whose incoming edges include at least two distinct stage sources.
@@ -68,34 +86,154 @@ export function parallelBranchStageIds(joins: ParallelJoin[]): Set<number> {
   return ids;
 }
 
-/** SSR layout for an inline converging-path SVG (2+ branch labels). */
-export function layoutParallelJoinCue(branchLabels: string[]): JoinCueLayout {
-  const n = Math.max(branchLabels.length, 2);
-  const width = Math.max(280, n * 120);
-  /** Room for branch labels, curves, join dot, and target-stage caption. */
-  const height = 88;
-  const pad = 28;
-  const span = width - pad * 2;
-  const topY = 22;
-  const joinX = width / 2;
-  const joinY = 62;
+function truncateLabel(label: string): string {
+  if (label.length <= LABEL_MAX) return label;
+  return `${label.slice(0, LABEL_MAX - 1)}…`;
+}
 
-  const branches: JoinCueBranch[] = branchLabels.map((label, i) => {
-    const t = n === 1 ? 0.5 : i / (n - 1);
-    const x = pad + t * span;
-    let textAnchor: JoinCueBranch["textAnchor"] = "middle";
-    if (i === 0) textAnchor = "start";
-    else if (i === n - 1) textAnchor = "end";
+/**
+ * Cumulative SSR layout for the stage→stage dependency DAG.
+ * Returns null when there are no stage→stage edges.
+ */
+export function layoutStageDag(nodes: RecipeNode[], edges: RecipeEdge[]): StageDagLayout | null {
+  const stageById = new Map(
+    nodes.filter((node) => node.type === "stage").map((node) => [node.id, node]),
+  );
+  if (stageById.size === 0) return null;
 
-    const midY = (topY + joinY) / 2 + 4;
-    const pathD = `M ${x} ${topY + 6} C ${x} ${midY}, ${joinX} ${midY}, ${joinX} ${joinY}`;
+  const stageEdgePairs: Array<{ fromId: number; toId: number }> = [];
+  const seenPair = new Set<string>();
+  for (const edge of edges) {
+    if (!stageById.has(edge.fromNodeId) || !stageById.has(edge.toNodeId)) continue;
+    const key = `${edge.fromNodeId}->${edge.toNodeId}`;
+    if (seenPair.has(key)) continue;
+    seenPair.add(key);
+    stageEdgePairs.push({ fromId: edge.fromNodeId, toId: edge.toNodeId });
+  }
+  if (stageEdgePairs.length === 0) return null;
 
+  const involvedIds = new Set<number>();
+  for (const { fromId, toId } of stageEdgePairs) {
+    involvedIds.add(fromId);
+    involvedIds.add(toId);
+  }
+
+  const preds = new Map<number, number[]>();
+  const succs = new Map<number, number[]>();
+  for (const id of involvedIds) {
+    preds.set(id, []);
+    succs.set(id, []);
+  }
+  for (const { fromId, toId } of stageEdgePairs) {
+    preds.get(toId)!.push(fromId);
+    succs.get(fromId)!.push(toId);
+  }
+
+  // Longest-path layering in topological order (Kahn).
+  const inDegree = new Map<number, number>();
+  for (const id of involvedIds) {
+    inDegree.set(id, preds.get(id)!.length);
+  }
+  const queue = [...involvedIds].filter((id) => inDegree.get(id) === 0).toSorted((a, b) => {
+    return (stageById.get(a)!.position - stageById.get(b)!.position) || a - b;
+  });
+  const topo: number[] = [];
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    topo.push(id);
+    for (const succ of succs.get(id)!) {
+      const next = (inDegree.get(succ) ?? 0) - 1;
+      inDegree.set(succ, next);
+      if (next === 0) {
+        queue.push(succ);
+        queue.sort(
+          (a, b) => (stageById.get(a)!.position - stageById.get(b)!.position) || a - b,
+        );
+      }
+    }
+  }
+  // Cycles are unexpected; fall back to position order for any leftovers.
+  if (topo.length < involvedIds.size) {
+    for (const id of [...involvedIds].toSorted(
+      (a, b) => (stageById.get(a)!.position - stageById.get(b)!.position) || a - b,
+    )) {
+      if (!topo.includes(id)) topo.push(id);
+    }
+  }
+
+  const layer = new Map<number, number>();
+  for (const id of topo) {
+    const parents = preds.get(id)!;
+    if (parents.length === 0) {
+      layer.set(id, 0);
+    } else {
+      layer.set(id, Math.max(...parents.map((p) => layer.get(p) ?? 0)) + 1);
+    }
+  }
+
+  const byLayer = new Map<number, number[]>();
+  for (const id of topo) {
+    const l = layer.get(id) ?? 0;
+    const bucket = byLayer.get(l);
+    if (bucket) bucket.push(id);
+    else byLayer.set(l, [id]);
+  }
+  for (const bucket of byLayer.values()) {
+    bucket.sort(
+      (a, b) => (stageById.get(a)!.position - stageById.get(b)!.position) || a - b,
+    );
+  }
+
+  const maxLayer = Math.max(...layer.values());
+  let maxRowCount = 1;
+  for (const bucket of byLayer.values()) {
+    maxRowCount = Math.max(maxRowCount, bucket.length);
+  }
+
+  const contentWidth = maxRowCount * NODE_WIDTH + (maxRowCount - 1) * H_GAP;
+  const width = contentWidth + PAD * 2;
+  const height = PAD * 2 + (maxLayer + 1) * NODE_HEIGHT + maxLayer * V_GAP;
+
+  const nodeLayouts: StageDagNodeLayout[] = [];
+  const placed = new Map<number, StageDagNodeLayout>();
+
+  for (let l = 0; l <= maxLayer; l++) {
+    const row = byLayer.get(l) ?? [];
+    const rowWidth = row.length * NODE_WIDTH + Math.max(0, row.length - 1) * H_GAP;
+    const startX = PAD + (contentWidth - rowWidth) / 2;
+    const y = PAD + l * (NODE_HEIGHT + V_GAP);
+
+    row.forEach((id, index) => {
+      const stage = stageById.get(id)!;
+      const isJoin = (preds.get(id)?.length ?? 0) >= 2;
+      const layout: StageDagNodeLayout = {
+        id,
+        label: stage.label,
+        displayLabel: truncateLabel(stage.label),
+        x: startX + index * (NODE_WIDTH + H_GAP),
+        y,
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
+        layer: l,
+        isJoin,
+      };
+      nodeLayouts.push(layout);
+      placed.set(id, layout);
+    });
+  }
+
+  const edgeLayouts: StageDagEdgeLayout[] = stageEdgePairs.map(({ fromId, toId }) => {
+    const from = placed.get(fromId)!;
+    const to = placed.get(toId)!;
+    const sx = from.x + from.width / 2;
+    const sy = from.y + from.height;
+    const tx = to.x + to.width / 2;
+    const ty = to.y;
+    const midY = (sy + ty) / 2;
     return {
-      label,
-      labelX: x,
-      labelY: 14,
-      textAnchor,
-      pathD,
+      fromId,
+      toId,
+      pathD: `M ${sx} ${sy} C ${sx} ${midY}, ${tx} ${midY}, ${tx} ${ty}`,
     };
   });
 
@@ -103,8 +241,7 @@ export function layoutParallelJoinCue(branchLabels: string[]): JoinCueLayout {
     viewBox: `0 0 ${width} ${height}`,
     width,
     height,
-    branches,
-    joinX,
-    joinY,
+    nodes: nodeLayouts,
+    edges: edgeLayouts,
   };
 }
