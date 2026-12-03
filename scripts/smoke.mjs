@@ -199,7 +199,7 @@ const steps = [
     () => request("/feed", { readBody: true }),
     {
       status: 200,
-      // First page is title-ordered; FEED_PAGE_SIZE=6 so load-more must show with 15 seeds.
+      // First page is title-ordered; FEED_PAGE_SIZE=6 so load-more must show with 16 seeds.
       bodyIncludes: [
         'href="/recipes/avocado-toast"',
         'href="/recipes/garlic-butter-toast"',
@@ -327,6 +327,27 @@ const steps = [
         "mince",
         "simmer",
         "combine",
+      ],
+      bodyExcludes: ["This recipe has no cooking stages yet."],
+    },
+  ],
+  [
+    "signed sunday-roast-plate detail 200 with nested parallel-join markers",
+    () => request("/recipes/sunday-roast-plate", { readBody: true }),
+    {
+      status: 200,
+      bodyIncludes: [
+        "Mashed potatoes",
+        "Plated roast",
+        "Roasted beef",
+        "Garlic broccoli",
+        "Pan gravy",
+        "Mash with garlic butter",
+        "Carve the roast",
+        "Nap with gravy",
+        "data-parallel-join",
+        "data-join-cue",
+        "data-parallel-branch",
       ],
       bodyExcludes: ["This recipe has no cooking stages yet."],
     },

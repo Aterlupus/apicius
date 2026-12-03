@@ -1,6 +1,7 @@
 -- Recipe catalog seed (F-01 / recipe-graph-seed Phase 3 + feed load-more).
--- 15 recipes so /feed (FEED_PAGE_SIZE=6) has multiple pages.
+-- 16 recipes so /feed (FEED_PAGE_SIZE=6) has multiple pages.
 -- Core topology oracles: scrambled-eggs, weeknight-pasta, garlic-butter-toast.
+-- Stress-test topology: sunday-roast-plate (nested 2-way + final 4-way parallel joins).
 -- Identity PKs are resolved via CTE RETURNING + position joins (never hardcoded).
 
 -- =============================================================================
@@ -711,6 +712,95 @@ edges as (
       (0, 5, 'Warm tortillas'::text, array['skillet']::text[], array[]::text[], 2),
       (4, 5, 'Fill with beans'::text, array[]::text[], array['assemble']::text[], 3),
       (3, 5, 'Top with salsa'::text, array[]::text[], array[]::text[], 4)
+  ) as e (from_pos, to_pos, label, tools, skills, position)
+  join nodes n_from on n_from.position = e.from_pos
+  join nodes n_to on n_to.position = e.to_pos
+  returning id
+)
+select 1;
+
+-- =============================================================================
+-- 16. sunday-roast-plate — nested parallel joins (graph display stress fixture)
+-- Shape:
+--   beef ──→ seasoned ──→ roasted beef ─────────────────────────────┐
+--                                                                    │
+--   potatoes ──→ boiled ─┐                                           ├──→ plated roast
+--                         ├──→ mashed potatoes ──────────────────────┤
+--   butter+garlic ──→ garlic butter ─┘                               │
+--                                                                    │
+--   broccoli ──→ blanched ──→ garlic broccoli ───────────────────────┤
+--                                                                    │
+--   flour+stock+butter ──→ pan gravy ────────────────────────────────┘
+-- Joins: mashed (2 stage→stage) + plated (4 stage→stage).
+-- =============================================================================
+with recipe as (
+  insert into public.recipes (slug, title, description)
+  values (
+    'sunday-roast-plate',
+    'Sunday Roast Plate',
+    'Roast beef with garlic mash, sautéed broccoli, and pan gravy — parallel paths that join on the plate.'
+  )
+  returning id
+),
+nodes as (
+  insert into public.recipe_nodes (recipe_id, type, label, amount, unit, note, position)
+  select r.id, v.type, v.label, v.amount, v.unit, v.note, v.position
+  from recipe r
+  cross join (
+    values
+      ('ingredient'::text, 'Beef roast'::text, 1::numeric, 'kg'::text, 'Tied sirloin or similar'::text, 0),
+      ('ingredient'::text, 'Potatoes'::text, 800::numeric, 'g'::text, 'Floury, peeled'::text, 1),
+      ('ingredient'::text, 'Broccoli'::text, 400::numeric, 'g'::text, 'Florets'::text, 2),
+      ('ingredient'::text, 'Butter'::text, 60::numeric, 'g'::text, 'Divided'::text, 3),
+      ('ingredient'::text, 'Garlic'::text, 3::numeric, 'cloves'::text, null::text, 4),
+      ('ingredient'::text, 'Flour'::text, 2::numeric, 'tbsp'::text, null::text, 5),
+      ('ingredient'::text, 'Beef stock'::text, 250::numeric, 'ml'::text, null::text, 6),
+      ('ingredient'::text, 'Salt'::text, 2::numeric, 'tsp'::text, null::text, 7),
+      ('ingredient'::text, 'Olive oil'::text, 1::numeric, 'tbsp'::text, null::text, 8),
+      ('ingredient'::text, 'Black pepper'::text, 1::numeric, 'tsp'::text, null::text, 9),
+      ('stage'::text, 'Seasoned roast'::text, null::numeric, null::text, null::text, 10),
+      ('stage'::text, 'Roasted beef'::text, null::numeric, null::text, 'Rest 15 minutes before carving'::text, 11),
+      ('stage'::text, 'Boiled potatoes'::text, null::numeric, null::text, 'Fork-tender'::text, 12),
+      ('stage'::text, 'Garlic butter'::text, null::numeric, null::text, null::text, 13),
+      ('stage'::text, 'Mashed potatoes'::text, null::numeric, null::text, null::text, 14),
+      ('stage'::text, 'Blanched broccoli'::text, null::numeric, null::text, 'Bright green'::text, 15),
+      ('stage'::text, 'Garlic broccoli'::text, null::numeric, null::text, 'Crisp-tender'::text, 16),
+      ('stage'::text, 'Pan gravy'::text, null::numeric, null::text, 'Smooth, pourable'::text, 17),
+      ('stage'::text, 'Plated roast'::text, null::numeric, null::text, null::text, 18)
+  ) as v (type, label, amount, unit, note, position)
+  returning id, recipe_id, position
+),
+edges as (
+  insert into public.recipe_edges (recipe_id, from_node_id, to_node_id, label, tools, skills, position)
+  select n_from.recipe_id, n_from.id, n_to.id, e.label, e.tools, e.skills, e.position
+  from (
+    values
+      -- beef path
+      (0, 10, 'Pat dry'::text, array['cutting board', 'paper towel']::text[], array[]::text[], 0),
+      (7, 10, 'Season with salt'::text, array[]::text[], array[]::text[], 1),
+      (9, 10, 'Crack pepper'::text, array[]::text[], array[]::text[], 2),
+      (10, 11, 'Roast hot then rest'::text, array['roasting pan', 'oven']::text[], array['roast']::text[], 3),
+      -- potato + garlic-butter path (join into mash)
+      (1, 12, 'Boil until tender'::text, array['pot']::text[], array['boil']::text[], 4),
+      (7, 12, 'Salt the water'::text, array[]::text[], array[]::text[], 5),
+      (3, 13, 'Soften butter'::text, array['small bowl']::text[], array[]::text[], 6),
+      (4, 13, 'Mince garlic into butter'::text, array['knife']::text[], array['mince']::text[], 7),
+      (12, 14, 'Drain potatoes'::text, array['colander']::text[], array[]::text[], 8),
+      (13, 14, 'Mash with garlic butter'::text, array['potato masher']::text[], array['mash']::text[], 9),
+      -- broccoli path
+      (2, 15, 'Blanch briefly'::text, array['pot']::text[], array['blanch']::text[], 10),
+      (15, 16, 'Transfer to hot pan'::text, array['skillet', 'tongs']::text[], array[]::text[], 11),
+      (4, 16, 'Sauté with garlic'::text, array['knife']::text[], array['sauté']::text[], 12),
+      (8, 16, 'Glaze with oil'::text, array[]::text[], array[]::text[], 13),
+      -- gravy path
+      (5, 17, 'Cook flour into roux'::text, array['saucepan', 'whisk']::text[], array[]::text[], 14),
+      (6, 17, 'Whisk in stock'::text, array['whisk']::text[], array['simmer']::text[], 15),
+      (3, 17, 'Mount with butter'::text, array['spoon']::text[], array['sauce']::text[], 16),
+      -- final 4-way parallel join onto the plate
+      (11, 18, 'Carve the roast'::text, array['carving knife', 'cutting board']::text[], array['carve']::text[], 17),
+      (14, 18, 'Spoon the mash'::text, array['spoon']::text[], array[]::text[], 18),
+      (16, 18, 'Add the broccoli'::text, array['tongs']::text[], array[]::text[], 19),
+      (17, 18, 'Nap with gravy'::text, array['ladle']::text[], array['plate']::text[], 20)
   ) as e (from_pos, to_pos, label, tools, skills, position)
   join nodes n_from on n_from.position = e.from_pos
   join nodes n_to on n_to.position = e.to_pos
